@@ -27,6 +27,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -55,7 +58,6 @@ fun lastPlace(context: Context): Pair<Double, Double>? = try {
 fun Onboarding(settings: Settings, update: ((Settings) -> Settings) -> Unit) {
     val context = LocalContext.current
     var page by remember { mutableIntStateOf(0) }
-    val time by rememberSeconds()
     val today = LocalDate.now()
     val advent = Season.advent(today)
     val located = settings.lat != null
@@ -63,19 +65,23 @@ fun Onboarding(settings: Settings, update: ((Settings) -> Settings) -> Unit) {
         if (ok) lastPlace(context)?.let { (la, lo) -> update { it.copy(lat = la, lon = lo) } }
     }
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> update { it.copy(notify = ok) } }
-    fun start(from: LocalDate) {
-        update { it.copy(onboarded = true, season = it.season ?: Season.new(from)) }
+    fun start(from: LocalDate, step: Int = 1) {
+        update { it.copy(onboarded = true, season = it.season ?: Season.new(from, step = step)) }
         Dusk.schedule(context)
     }
 
-    Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+    androidx.activity.compose.BackHandler(page > 0) { page-- }
+    Column(Modifier.fillMaxSize().festiveBg().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
         Box {
-            Picture(HOUSE_W, HOUSE_H) {
-                facade(FacadeLook(dusk = true, t = time, state = { d -> if (page == 0) (if (d in setOf(3, 8, 11, 16, 20)) WinState.LIT else WinState.FUTURE) else if (d == 1) WinState.TODAY else WinState.FUTURE }))
-            }
+            val state = { d: Int -> if (page == 0) (if (d in setOf(3, 8, 11, 16, 20)) WinState.LIT else WinState.FUTURE) else if (d == 1) WinState.TODAY else WinState.FUTURE }
+            LayeredPicture(HOUSE_W, HOUSE_H, still = { facade(FacadeLook(dusk = true, state = state, layer = 1)) },
+                live = { t -> facade(FacadeLook(dusk = true, t = t, state = state, layer = 2)) })
             Snow(Modifier.matchParentSize())
         }
         Column(Modifier.padding(20.dp)) {
+            Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (i in 0..2) Box(Modifier.height(6.dp).width(if (i == page) 22.dp else 6.dp).clip(Sh.Sm).background(if (i <= page) C.warm else C.line))
+            }
             when (page) {
                 0 -> {
                     Text(t("Дом напротив", "The House Opposite"), style = T.Title.copy(fontSize = 28.sp))
@@ -101,12 +107,7 @@ fun Onboarding(settings: Settings, update: ((Settings) -> Settings) -> Unit) {
                 }
                 else -> {
                     Text(t("Когда начнём?", "When shall we start?"), style = T.Title)
-                    val days = (advent.toEpochDay() - today.toEpochDay()).toInt()
-                    Option(
-                        t("С 1 декабря", "From December 1"),
-                        if (days == 0 || today.monthValue == 12) t("Настоящий адвент: 24 вечера до Сочельника.", "A real advent: 24 evenings to Christmas Eve.") else t("Настоящий адвент. До первого окна $days ${plural(days, "день", "дня", "дней")}; пока можно спрятать подарки.", "A real advent. $days days to the first window; time to hide presents."),
-                    ) { start(advent) }
-                    Option(t("Сегодня", "Tonight"), t("24 вечера подряд, начиная с сегодняшнего заката.", "24 evenings in a row, from tonight's sunset.")) { start(today) }
+                    StartChooser(today) { from, step -> start(from, step) }
                     Spacer(Modifier.height(10.dp))
                     Text(
                         if (located) t("Закат считаем по вашему месту.", "Sunset is computed for where you are.") else t("Закат считаем по часовому поясу. Можно точнее, по месту — разрешите примерное местоположение (один раз, никуда не отправляется).", "Sunset comes from your time zone. For your exact place, allow approximate location (once; it never leaves the phone)."),

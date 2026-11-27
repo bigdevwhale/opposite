@@ -16,6 +16,7 @@ class OppositeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        app.opposite.ui.art.Art.init(this)
         store = Store(this)
         if (BuildConfig.DEMO) DemoSeed.seedIfEmpty(store)
         Dusk.schedule(this)

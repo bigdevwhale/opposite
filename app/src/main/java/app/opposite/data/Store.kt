@@ -69,6 +69,7 @@ class Store(context: Context) {
             put("gifts", JSONObject().apply { s.gifts.forEach { (d, g) -> put(d.toString(), JSONObject().put("text", g.text).put("kind", g.kind)) } })
             put("giftsSealed", s.giftsSealed)
             put("giftsFrom", s.giftsFrom)
+            put("step", s.step)
         }
 
         private fun ints(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.getInt(it) }
@@ -95,6 +96,7 @@ class Store(context: Context) {
                     gifts = j.optJSONObject("gifts")?.let { g -> g.keys().asSequence().associate { k -> k.toInt() to g.getJSONObject(k).let { Gift(it.getString("text"), it.optString("kind", "thing")) } } } ?: emptyMap(),
                     giftsSealed = j.optBoolean("giftsSealed"),
                     giftsFrom = j.optString("giftsFrom"),
+                    step = j.optInt("step", 1).coerceIn(1, 2),
                 )
             },
             shelf = o.optJSONArray("shelf")?.let { a ->

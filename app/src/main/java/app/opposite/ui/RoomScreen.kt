@@ -50,11 +50,10 @@ private sealed interface Said {
 fun RoomScreen(evening: Evening, d: Int, acts: Acts) {
     val r = House.resident(d)
     val s = evening.season
-    val time by rememberSeconds()
     var said by remember(d) { mutableStateOf<Said?>(null) }
     val ru = LocalRu.current
     val clueFound = d in s.clues
-    Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().festiveBg().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("←", style = T.Title, modifier = Modifier.clip(Sh.Sm).clickable { acts.open(null) }.padding(horizontal = 10.dp, vertical = 4.dp))
             Column {
@@ -62,8 +61,8 @@ fun RoomScreen(evening: Evening, d: Int, acts: Acts) {
                 Text("${t("окно", "window")} $d · ${r.flat.s()}", style = T.Muted)
             }
         }
-        Picture(ROOM_W, ROOM_H, onTap = { x, y ->
-            when (val hit = roomHit(r, x, y, d in s.rare)) {
+        fun tapThing(hit: Int?) {
+            when (hit) {
                 null -> {}
                 -2 -> { acts.season { Rules.findMandarin(it, d) }; said = Said.Mandarin }
                 else -> {
@@ -76,8 +75,21 @@ fun RoomScreen(evening: Evening, d: Int, acts: Acts) {
                     } else said = Said.Note(th.note?.invoke(ru) ?: "…")
                 }
             }
-        }) { room(r, clueFound, d in s.rare, time) }
+        }
+        LayeredPicture(ROOM_W, ROOM_H, onTap = { x, y -> tapThing(roomHit(r, x, y, d in s.rare)) }, still = { room(r, clueFound, d in s.rare, 0f, layer = 1) }, live = { t -> room(r, clueFound, d in s.rare, t, layer = 2) })
         Text(r.story.s(), style = T.Body, modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp))
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        ) {
+            r.things.forEachIndexed { i, th ->
+                val name = thingName(th.type, ru)
+                Text(name, style = T.Muted.copy(color = C.ink), modifier = Modifier.clip(Sh.Sm).background(C.bg2).border(1.dp, C.line, Sh.Sm)
+                    .clickable { tapThing(i) }.padding(horizontal = 12.dp, vertical = 7.dp))
+            }
+        }
         val bubble = said
         val isClue = bubble is Said.Clue || bubble is Said.Mandarin
         Column(
@@ -126,3 +138,15 @@ private fun GiftCard(g: Gift, from: String) {
         Box(Modifier.align(Alignment.TopEnd).padding(10.dp).clip(Sh.Sm).background(Color(0x22C8483C)).padding(horizontal = 6.dp, vertical = 2.dp)) { Text("✦", style = T.Muted.copy(color = C.red)) }
     }
 }
+
+/** What a thing in a room is called, for the row of things under the picture. */
+private fun thingName(type: String, ru: Boolean): String = (mapOf(
+    "lamp" to ("торшер" to "floor lamp"), "tree" to ("ёлочка" to "little tree"), "cat" to ("кот" to "cat"), "table" to ("стол" to "table"),
+    "shelf" to ("полка" to "shelf"), "tv" to ("телевизор" to "TV"), "plant" to ("цветок" to "plant"), "radio" to ("радиола" to "radio"),
+    "piano" to ("пианино" to "piano"), "aquarium" to ("аквариум" to "aquarium"), "sewing" to ("швейная машинка" to "sewing machine"),
+    "armchair" to ("кресло" to "armchair"), "clock" to ("часы" to "clock"), "frame" to ("картина" to "picture"), "bed" to ("кровать" to "bed"),
+    "gifts" to ("подарки" to "presents"), "rocket" to ("ракета" to "rocket"), "desk" to ("письменный стол" to "desk"), "chess" to ("шахматы" to "chess"),
+    "easel" to ("мольберт" to "easel"), "garland" to ("гирлянда" to "garland"), "envelope" to ("конверт" to "envelope"), "mitten" to ("варежка" to "mitten"),
+    "boots" to ("валенки" to "felt boots"), "parcel" to ("свёрток" to "parcel"), "key" to ("ключ" to "key"), "note" to ("записка" to "note"),
+    "honey" to ("мёд" to "honey"), "coat" to ("пальто" to "coat"),
+)[type] ?: (type to type)).let { if (ru) it.first else it.second }

@@ -27,14 +27,14 @@
 ## How it works
 
 - **A window a day.** Each evening has a small real task, a "spark": call someone you've been meaning to call, step into the yard after dark and stand there for five minutes. The window lights only after the real sunset in your town — you can't open tomorrow's today.
-- **Rooms.** Every lit window opens into a drawn room with its people, their December story and things you can tap. Somewhere in the room hides a clue, and sometimes a mandarin.
+- **Rooms.** Every lit window opens into a painted room with its people, their December story and things you can tap. Somewhere in the room hides a clue, and sometimes a mandarin.
 - **The tree.** Each lit window hangs a glass ornament on your tree: a ball, an icicle, a rocket, a little house. A found mandarin makes it a "granny's" ornament with a gold cap.
 - **Candles, not streaks.** Missed an evening? Relight the window with a candle. You earn a candle for a spark on a Sunday. Nothing burns down.
 - **Sunset reminder.** An optional quiet note at dusk: "a window lit up across the yard".
 
 ## The Secret Grandfather
 
-Someone in the house leaves presents at the doors. There are ten suspects, each with six habits: handwriting, wrapping, gait, smell, time of day, footprints. Every room gives a clue; early ones are vague and only narrow it down slowly, so the answer becomes certain around the 21st–23rd. Strike suspects out in the notebook, read their files, and name the culprit on the 24th. A wrong guess shows which clue contradicts it. The culprit changes from season to season, and each has their own ending.
+Someone in the house leaves presents at the doors. There are ten suspects, each with six habits: handwriting, wrapping, gait, smell, time of day, footprints. Every room gives a clue; early ones are vague and only narrow it down slowly, so the answer becomes certain only a couple of windows before the last. Strike suspects out in the notebook, read their files, and name the culprit on the 24th. A wrong guess shows which clue contradicts it. The culprit changes from season to season, and each has their own ending.
 
 ## Real presents, if you like
 
@@ -42,7 +42,7 @@ As in an ordinary advent calendar, any window can hide a real present: something
 
 ## Seasons
 
-Start on December 1 or tonight — 24 evenings in a row work any time of year. When the season ends the tree goes up to the shelf, and next year there's a new mystery.
+Start on December 1, tonight or any date you pick, and open a window every evening or every other evening — 24 windows work any time of year. When the season ends the tree goes up to the shelf, and next year there's a new mystery.
 
 ## Privacy
 
@@ -57,7 +57,7 @@ Everything stays on the phone. The app has no internet permission at all. Your r
 python tools/icon.py                    # the launcher icon
 ```
 
-Kotlin, Jetpack Compose; every picture — the house, rooms, people, the tree, ornaments — is drawn in code.
+Kotlin, Jetpack Compose. The house, rooms, people, things, the tree and its ornaments are watercolour paintings (made with image generation, in `app/src/main/assets/art`); the light in the windows, sparkles, garland bulbs and everything that moves is drawn in code on top. Fonts: Lobster, Nunito, Marck Script (OFL).
 
 ## Part of Stillcraft
 

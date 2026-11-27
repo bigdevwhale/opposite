@@ -47,7 +47,7 @@ fun GiftsScreen(evening: Evening, acts: Acts) {
     val s = evening.season
     var unlocked by remember { mutableStateOf(!s.giftsSealed) }
     var confirm by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(C.bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().festiveBg().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("←", style = T.Title, modifier = Modifier.clip(Sh.Sm).clickable { acts.open(null) }.padding(horizontal = 10.dp, vertical = 4.dp))
             Text(t("Подарки за окнами", "Presents behind the windows"), style = T.Name)
@@ -102,7 +102,7 @@ private fun GiftRow(d: Int, s: Season, evening: Evening, acts: Acts) {
         if (g != null) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (k in Gift.KINDS) {
                 val (icon, label) = giftKind(k)
-                Chip("$icon $label", g.kind == k, Modifier.weight(1f)) { acts.season { it.copy(gifts = it.gifts + (d to g.copy(kind = k))) } }
+                Chip("$icon\n$label", g.kind == k, Modifier.weight(1f)) { acts.season { it.copy(gifts = it.gifts + (d to g.copy(kind = k))) } }
             }
         }
     }
@@ -111,9 +111,9 @@ private fun GiftRow(d: Int, s: Season, evening: Evening, acts: Acts) {
 @Composable
 private fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.clip(Sh.Sm).background(if (on) C.warm else C.bg2).border(1.dp, if (on) C.warm else C.line, Sh.Sm).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
+        modifier.clip(Sh.Sm).background(if (on) C.warm else C.bg2).border(1.dp, if (on) C.warm else C.line, Sh.Sm).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = T.Muted.copy(color = if (on) C.onWarm else C.ink)) }
+    ) { Text(text, style = T.Muted.copy(color = if (on) C.onWarm else C.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else null), maxLines = 2, softWrap = false) }
 }
 
 @Composable

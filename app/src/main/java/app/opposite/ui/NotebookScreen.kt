@@ -162,7 +162,7 @@ private fun SuspectCard(p: Mystery.Suspect, struck: Boolean, chosen: Boolean, mo
             .border(if (chosen) 2.dp else 1.dp, if (chosen) C.red else c(0xFFD6C6A6), Sh.Sm).clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Picture(48f, 52f, Modifier.width(44.dp).clip(Sh.Sm)) { portrait(look, c(House.resident(p.day).wall)) }
+        Picture(48f, 52f, Modifier.width(44.dp).clip(Sh.Sm)) { portrait(look, c(House.resident(p.day).wall), p.day) }
         FitWords(p.name.s(), T.Muted.copy(color = C.paperInk, fontSize = 11.5.sp, lineHeight = 13.sp, textDecoration = if (struck) TextDecoration.LineThrough else null), Modifier.padding(top = 4.dp))
         FitWords(p.sub.s(), T.Muted.copy(color = C.paperMuted, fontSize = 9.5.sp, lineHeight = 11.sp))
     }

@@ -17,7 +17,7 @@ data class Gift(val text: String, val kind: String = "thing") {
     }
 }
 
-/** One December. Days are counted from [start] (day 1). */
+/** One December. Days are counted from [start] (day 1); a window opens every [step] days (1 or 2). */
 data class Season(
     val start: Long,
     val culprit: String,
@@ -34,10 +34,13 @@ data class Season(
     /** Gifts were set by someone else: the list stays sealed so nobody peeks ahead. */
     val giftsSealed: Boolean = false,
     val giftsFrom: String = "",
+    /** Days between windows: 1 — every evening, 2 — every other evening (a window stays «tonight's» until the next one). */
+    val step: Int = 1,
 ) {
-    fun day(today: LocalDate): Int = (today.toEpochDay() - start + 1).toInt()
+    /** The latest window whose evening has come (below 1 before the start). */
+    fun day(today: LocalDate): Int = Math.floorDiv(today.toEpochDay() - start, step.coerceAtLeast(1).toLong()).toInt() + 1
     val startDate: LocalDate get() = LocalDate.ofEpochDay(start)
-    fun date(d: Int): LocalDate = startDate.plusDays(d - 1L)
+    fun date(d: Int): LocalDate = startDate.plusDays((d - 1L) * step.coerceAtLeast(1))
     val litCount get() = lit.size
     val over get() = solved != null
 
@@ -47,9 +50,9 @@ data class Season(
     companion object {
         const val DAYS = 24
 
-        fun new(start: LocalDate, culprit: String? = null, random: Random = Random.Default): Season {
+        fun new(start: LocalDate, culprit: String? = null, random: Random = Random.Default, step: Int = 1): Season {
             val c = culprit ?: Mystery.suspects[random.nextInt(Mystery.suspects.size)].id
-            return Season(start.toEpochDay(), c, Mystery.plan(c, random))
+            return Season(start.toEpochDay(), c, Mystery.plan(c, random), step = step)
         }
 
         /** The next 1 December, or this one if we are in December already (before the 25th). */

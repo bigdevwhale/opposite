@@ -26,8 +26,8 @@ const val TREE_H = 460f
  */
 object TreeArt {
     private const val CX = 160f
-    private const val TOP = 46f
-    private const val BOTTOM = 368f
+    private const val TOP = 50f
+    private const val BOTTOM = 330f
     private const val WHORLS = 10
 
     class Branch(val ax: Float, val ay: Float, val tx: Float, val ty: Float, val depth: Float, val len: Float, val whorl: Int) {
@@ -88,7 +88,7 @@ object TreeArt {
         return { t -> val u = 1 - t; Offset(u * u * x0 + 2 * u * t * CX + t * t * x1, u * u * y0 + 2 * u * t * my + t * t * y1) }
     }
 
-    private val garlands = listOf(Triple(112f, 5f, 8f), Triple(178f, -7f, 11f), Triple(246f, 6f, 13f), Triple(318f, -5f, 15f))
+    private val garlands = listOf(Triple(107f, 5f, 8f), Triple(165f, -7f, 11f), Triple(224f, 6f, 13f), Triple(290f, -5f, 15f))
     private val tinsels = listOf(Triple(146f, -6f, 9f, ) to c(0xFFE8ECF2), Triple(214f, 7f, 12f) to c(0xFFE8C66A), Triple(286f, -6f, 14f) to c(0xFFE8ECF2))
 
     val bulbs: List<Bulb> by lazy {
@@ -115,6 +115,16 @@ object TreeArt {
     /** Room, tree, rain, tinsel, spire, snow, figures, gifts — everything that doesn't move. */
     fun base(sk: Sk) = with(sk) {
         val r = Random(2026)
+        if (image("tree", 0f, 0f, TREE_W, TREE_H)) {
+            // провод гирлянды поверх нарисованной ёлки; лампочки и игрушки — в live()
+            for ((yy, tilt, sag) in garlands) {
+                val f = swag(yy, tilt, sag)
+                val sb = StringBuilder()
+                for (i in 0..40) { val p = f(i / 40f); sb.append(if (i == 0) "M${p.x} ${p.y}" else " L${p.x} ${p.y}") }
+                stroke(sb.toString(), c(0xFF142414), .9f, .8f)
+            }
+            return@with
+        }
         room()
         // ствол и тёмная сердцевина, чтобы между ветками не просвечивало
         rect(CX - 8, 330f, 16f, 70f, Brush.horizontalGradient(listOf(c(0xFF8A5A34), c(0xFF3A2414)), CX - 8, CX + 8))
@@ -308,7 +318,7 @@ object TreeArt {
         for ((d, rare) in ornaments) {
             val p = slots[d - 1]
             line(p.x, p.y - 2, p.x, p.y + 6, c(0xFFD8D8D8), .6f)
-            group(p.x, p.y + 20, .85f) { ornament(d, rare, nearestBulb(p)) }
+            group(p.x, p.y + 20, .85f) { if (!paintedOrnament(d, rare)) ornament(d, rare, nearestBulb(p)) }
         }
         for (b in bulbs) {
             val a = .55f + .45f * sin(t * 1.7f + b.phase)

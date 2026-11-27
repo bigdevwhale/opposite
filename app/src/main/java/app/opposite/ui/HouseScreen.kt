@@ -18,6 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
@@ -53,7 +58,8 @@ fun plural(n: Int, one: String, few: String, many: String): String {
 @Composable
 fun Header(evening: Evening, acts: Acts) {
     val s = evening.season
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+    Garland(Modifier.statusBarsPadding())
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 0.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
             Text(t("Дом напротив", "The House Opposite"), style = T.Title)
             Text("${dateText(evening.today)} · ${t("закат в", "sunset")} ${clock(evening.sunset(evening.today))}", style = T.Muted)
@@ -65,21 +71,37 @@ fun Header(evening: Evening, acts: Acts) {
 
 @Composable
 fun HouseScreen(evening: Evening, settings: Settings, acts: Acts, igniting: Int, ignite: Float) {
-    val time by rememberSeconds()
     val s = evening.season
     val ru = LocalRu.current
     val numbers = androidx.compose.ui.text.rememberTextMeasurer()
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    // the card's bottom and the screen's bottom, in window pixels: the sticky spark shows while the card's button is out of sight
+    var cardBottom by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(Float.MAX_VALUE) }
+    var boxBottom by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { boxBottom = it.boundsInWindow().bottom }) {
+    Column(Modifier.verticalScroll(scroll)) {
         Header(evening, acts)
         Box {
-            Picture(HOUSE_W, HOUSE_H, onTap = { x, y -> facadeHit(x, y)?.let { tapWindow(it, evening, acts, ru) } }) {
-                facade(FacadeLook(dusk = evening.dusk, state = evening::state, hasGift = { s.gifts.containsKey(it) }, t = time, igniting = igniting, ignite = ignite, numbers = numbers))
-            }
+            fun look(layer: Int, t: Float = 0f) = FacadeLook(dusk = evening.dusk, state = evening::state, hasGift = { s.gifts.containsKey(it) }, t = t, igniting = igniting, ignite = ignite, numbers = numbers, layer = layer)
+            LayeredPicture(HOUSE_W, HOUSE_H, onTap = { x, y -> facadeHit(x, y)?.let { tapWindow(it, evening, acts, ru) } },
+                still = { facade(look(1)) }, live = { t -> facade(look(2, t)) })
             Snow(Modifier.matchParentSize())
         }
-        TodayCard(evening, acts)
+        Box(Modifier.onGloballyPositioned { cardBottom = it.boundsInWindow().top + it.size.height }) { TodayCard(evening, acts) }
         GiftsLine(s, acts)
         Spacer(Modifier.height(20.dp))
+    }
+    // tonight's spark, within reach without scrolling past the house
+    val d = evening.day
+    val canLight = !s.over && d in 1..Season.DAYS && evening.state(d) == WinState.TODAY
+    androidx.compose.animation.AnimatedVisibility(
+        canLight && cardBottom > boxBottom, Modifier.align(Alignment.BottomCenter),
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 }, exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 2 },
+    ) {
+        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(C.bg.copy(alpha = 0f), C.bg.copy(alpha = .92f), C.bg))).padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 12.dp)) {
+            WarmButton(t("✦  Огонёк на сегодня · окно $d", "✦  Tonight's spark · window $d"), Modifier.fillMaxWidth().shadow(10.dp, Sh.Sm)) { acts.sheet(Sheet.Task(d)) }
+        }
+    }
     }
 }
 
@@ -89,7 +111,7 @@ private fun tapWindow(d: Int, evening: Evening, acts: Acts, ru: Boolean) {
     when (evening.state(d)) {
         WinState.LIT -> acts.open(Overlay.Room(d))
         WinState.FUTURE -> {
-            val n = d - evening.day
+            val n = (s.date(d).toEpochDay() - evening.today.toEpochDay()).toInt()
             acts.toast(if (evening.beforeStart && d == 1) (if (ru) "Первое окно загорится ${s.startDate.dayOfMonth} ${monthRu(s.startDate)}." else "The first window lights on ${s.startDate.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${s.startDate.dayOfMonth}.")
             else if (ru) "Окно $d откроется через $n ${plural(n, "вечер", "вечера", "вечеров")}." else "Window $d opens in $n ${if (n == 1) "evening" else "evenings"}.")
         }
@@ -116,7 +138,7 @@ private fun TodayCard(evening: Evening, acts: Acts) {
                 WarmButton(t("Финал ещё раз", "See the ending again")) { acts.open(Overlay.Finale) }
             }
             evening.beforeStart -> {
-                val n = 1 - d
+                val n = (s.start - evening.today.toEpochDay()).toInt()
                 Eyebrow(t("До первого окна", "Until the first window"))
                 Text(t("${n} ${plural(n, "день", "дня", "дней")}. Пока в доме напротив тихо: шторы задёрнуты, кто-то пьёт чай.", "$n ${if (n == 1) "day" else "days"}. The house opposite is quiet for now: curtains drawn, someone having tea."), style = T.Body, modifier = Modifier.padding(top = 6.dp))
                 Text(t("Пока можно положить подарки за окна.", "Meanwhile you can put presents behind the windows."), style = T.Muted, modifier = Modifier.padding(top = 6.dp))
@@ -128,7 +150,7 @@ private fun TodayCard(evening: Evening, acts: Acts) {
             s.lit.containsKey(d) -> {
                 Eyebrow(t("Сегодня", "Tonight"))
                 Text(t("Окно $d горит. ${House.resident(d).name.ru} уже знает, что вы заходили.", "Window $d is lit. ${House.resident(d).name.en} knows you dropped by."), style = T.Body, modifier = Modifier.padding(top = 6.dp))
-                Text(t("Следующее окно завтра, после заката.", "The next one tomorrow, after sunset."), style = T.Hand.copy(color = C.warm, fontSize = 20.sp_), modifier = Modifier.padding(top = 6.dp))
+                Text(if (d >= Season.DAYS) t("Это было последнее окно.", "That was the last window.") else if (s.step == 1) t("Следующее окно завтра, после заката.", "The next one tomorrow, after sunset.") else if (s.date(d + 1) == evening.today.plusDays(1)) t("Следующее окно завтра, после заката.", "The next one tomorrow, after sunset.") else t("Следующее окно послезавтра, после заката.", "The next one the day after tomorrow, after sunset."), style = T.Hand.copy(color = C.warm, fontSize = 20.sp_), modifier = Modifier.padding(top = 6.dp))
             }
             !evening.dusk -> {
                 Eyebrow(t("Сегодня · окно $d", "Tonight · window $d"))

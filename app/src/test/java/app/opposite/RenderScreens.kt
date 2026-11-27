@@ -15,6 +15,15 @@ import app.opposite.ui.Sheet
 import app.opposite.ui.Still
 import app.opposite.ui.Tab
 import app.opposite.ui.TreeBitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Modifier
+import app.opposite.domain.House
+import app.opposite.ui.Picture
+import app.opposite.ui.art.ROOM_H
+import app.opposite.ui.art.ROOM_W
+import app.opposite.ui.art.room as drawRoom
 import app.opposite.ui.theme.OppositeTheme
 import org.junit.Before
 import org.junit.Rule
@@ -77,6 +86,14 @@ abstract class ScreensBase {
     @Test fun gifts() = screen("7-gifts", overlay = Overlay.Gifts)
     @Test fun settingsScreen() = screen("10-settings", overlay = Overlay.Settings)
     @Test fun giftRoom() = screen("8-gift-room", overlay = Overlay.Room(3))
+    /** All 24 rooms on one sheet, to check how the painted things sit. */
+    @Test fun allRooms() = shot("rooms") {
+        Column {
+            for (row in House.residents.chunked(3)) Row {
+                for (r in row) Box(Modifier.weight(1f)) { Picture(ROOM_W, ROOM_H) { drawRoom(r, false, false, 0f) } }
+            }
+        }
+    }
     @Test fun finale() = screen("9-finale", overlay = Overlay.Finale) { it.copy(season = it.season!!.copy(solved = 1L, lit = (1..24).associateWith { 1L })) }
 }
 

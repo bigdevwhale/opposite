@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.opposite.data.Past
@@ -36,13 +37,13 @@ import app.opposite.ui.theme.T
 fun FinaleScreen(evening: Evening, acts: Acts) {
     val s = evening.season
     val c = Mystery.suspect(s.culprit)
-    val time by rememberSeconds()
     val ru = LocalRu.current
-    Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().festiveBg().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
         Box {
-            Picture(HOUSE_W, HOUSE_H) { facade(FacadeLook(dusk = true, state = { WinState.LIT }, allLit = true, t = time)) }
+            LayeredPicture(HOUSE_W, HOUSE_H, still = { facade(FacadeLook(dusk = true, state = { WinState.LIT }, allLit = true, layer = 1)) },
+                live = { t -> facade(FacadeLook(dusk = true, state = { WinState.LIT }, allLit = true, t = t, layer = 2)) })
             Snow(Modifier.matchParentSize())
-            Text("←", style = T.Title, modifier = Modifier.statusBarsPadding().padding(8.dp).clickable { acts.open(null) }.padding(8.dp), color = C.ink)
+            Text("←", style = T.Title, modifier = Modifier.statusBarsPadding().padding(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.bg.copy(alpha = .7f)).clickable { acts.open(null) }.padding(horizontal = 12.dp, vertical = 2.dp), color = C.ink)
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
             Eyebrow(t("Тайный Дед этого года", "This year's Secret Grandfather"))
@@ -69,7 +70,7 @@ fun FinaleScreen(evening: Evening, acts: Acts) {
                     acts.settings { st ->
                         st.copy(
                             shelf = st.shelf + Past(year, s.culprit, s.lit.keys.sorted(), s.rare.sorted(), s.over),
-                            season = Season.new(Season.advent(evening.today.plusDays(1))),
+                            season = Season.new(Season.advent(evening.today.plusDays(1)), step = s.step),
                         )
                     }
                     acts.open(null)

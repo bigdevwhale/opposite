@@ -57,7 +57,7 @@ fun SettingsScreen(settings: Settings, evening: Evening, acts: Acts) {
         if (ok) lastPlace(context)?.let { (la, lo) -> acts.settings { it.copy(lat = la, lon = lo) } }
     }
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> acts.settings { it.copy(notify = ok) }; Dusk.schedule(context) }
-    Column(Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().festiveBg().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("←", style = T.Title, modifier = Modifier.clip(Sh.Sm).clickable { acts.open(null) }.padding(horizontal = 10.dp, vertical = 4.dp))
             Text(t("Настройки", "Settings"), style = T.Name)
@@ -89,24 +89,22 @@ fun SettingsScreen(settings: Settings, evening: Evening, acts: Acts) {
             (if (settings.lat != null) t("По вашему месту. ", "For your place. ") else t("По часовому поясу. Тапните, чтобы считать по месту. ", "From the time zone. Tap to use your place. ")) + t("Сегодня в ${clock(evening.sunset(evening.today))}", "Today at ${clock(evening.sunset(evening.today))}"),
         ) { locate.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
         Item(t("Новый сезон", "New season"), t("Новый дом-загадка, новый Тайный Дед. Нынешняя ёлка уйдёт на антресоль.", "A new mystery, a new Secret Grandfather. This tree goes to the shelf.")) { restart = !restart }
-        if (restart) Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-            fun go(from: java.time.LocalDate) {
+        if (restart) Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+            fun go(from: java.time.LocalDate, step: Int) {
                 val s = evening.season
                 acts.settings { st ->
                     val shelf = if (s.litCount > 0) st.shelf + app.opposite.data.Past(s.startDate.year, s.culprit, s.lit.keys.sorted(), s.rare.sorted(), s.over) else st.shelf
-                    st.copy(shelf = shelf, season = Season.new(from).copy(gifts = if (s.litCount == 0) s.gifts else emptyMap()))
+                    st.copy(shelf = shelf, season = Season.new(from, step = step).copy(gifts = if (s.litCount == 0) s.gifts else emptyMap()))
                 }
                 acts.open(null); acts.tab(Tab.HOUSE)
             }
-            WarmButton(t("С сегодня", "From tonight")) { go(evening.today) }
-            Spacer(Modifier.width(8.dp))
-            GhostButton(t("С 1 декабря", "From Dec 1")) { go(Season.advent(evening.today.plusDays(if (evening.today.monthValue == 12) 30 else 0))) }
+            StartChooser(evening.today, evening.season.step) { from, step -> go(from, step) }
         }
         Column(Modifier.padding(16.dp).fillMaxWidth().clip(Sh.Md).border(1.dp, C.line, Sh.Md).padding(14.dp)) {
             Text(t("Как это устроено", "How it works"), style = T.Name)
             Text(
-                t("Окно загорается после настоящего заката, когда вы сделали огонёк. В каждой комнате есть улика о Тайном Деде; улики сначала расплывчатые, а точные появляются ближе к концу, так что загадка решается к 21–23 декабря. Пропущенные окна можно зажечь свечой: свеча прибавляется за огонёк в воскресенье. Всё хранится только на телефоне.",
-                    "A window lights after the real sunset, once you've done the spark. Each room holds a clue to the Secret Grandfather; clues start vague and sharpen near the end, so the mystery resolves around the 21st–23rd. Missed windows can be lit with a candle; you earn one for a Sunday spark. Everything stays on the phone."),
+                t("Окно загорается после настоящего заката, когда вы сделали огонёк. В каждой комнате есть улика о Тайном Деде; улики сначала расплывчатые, а точные появляются ближе к концу, так что загадка решается за пару окон до последнего. Пропущенные окна можно зажечь свечой: свеча прибавляется за огонёк в воскресенье. Всё хранится только на телефоне.",
+                    "A window lights after the real sunset, once you've done the spark. Each room holds a clue to the Secret Grandfather; clues start vague and sharpen near the end, so the mystery resolves a couple of windows before the last. Missed windows can be lit with a candle; you earn one for a Sunday spark. Everything stays on the phone."),
                 style = T.Muted, modifier = Modifier.padding(top = 6.dp),
             )
         }

@@ -6,6 +6,22 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.1.0]
+
+- New art: the house, all 24 rooms, 33 residents, their things, the tree and 24 glass ornaments are now watercolour-and-gouache paintings; a daytime house too.
+- Start the season on any date (a calendar picker), and open a window every evening or every other evening (24 windows over 47 days; each window can be lit on either of its two evenings).
+- A New Year look: Lobster, Nunito and Marck Script fonts, a garland across the top, snowflakes, golden buttons.
+- The house screen: tonight's spark button stays within reach; chalk numbers on the windows are easier to read.
+- Rooms: a row of the room's things under the picture to tap; small things rest on furniture or the floor; faces are no longer hidden by the window frame.
+- Smooth scrolling: still pictures are drawn once instead of every frame.
+- Smaller fixes: tidy present-kind chips, a visible back button in the finale, page dots and the back button in the welcome screens.
+
+<!-- tg
+«Дом напротив» 1.1.0: дом, все 24 комнаты, жильцы и ёлка теперь нарисованы акварелью.
+Сезон можно начать с любой даты и открывать окна каждый вечер или через вечер.
+Новогоднее оформление и шрифты, плавная прокрутка, кнопка огонька всегда под рукой.
+-->
+
 ## [1.0.1]
 
 - Settings: choose the app language — system, Russian or English.

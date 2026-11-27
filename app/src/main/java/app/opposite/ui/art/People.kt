@@ -237,8 +237,8 @@ private fun Sk.arms(p: Look, top: Color, skin: Color, mini: Boolean) {
 }
 
 /** A head-and-shoulders portrait for the suspects' files, in a 48×52 box (origin top-left). */
-fun Sk.portrait(p: Look, wall: Color) {
+fun Sk.portrait(p: Look, wall: Color, day: Int = 0) {
     rect(0f, 0f, 48f, 52f, Brush.verticalGradient(listOf(wall.shade(.15f), wall.shade(-.1f))))
-    group(24f, 134f) { person(p.copy(sit = false, kid = false, arms = "down", behind = false, stool = false)) }
+    if (!image("portrait_$day", 0f, 0f, 48f, 52f)) group(24f, 134f) { person(p.copy(sit = false, kid = false, arms = "down", behind = false, stool = false)) }
     ds.drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .25f)), Offset(24f, 22f), 40f), Offset.Zero, androidx.compose.ui.geometry.Size(48f, 52f))
 }

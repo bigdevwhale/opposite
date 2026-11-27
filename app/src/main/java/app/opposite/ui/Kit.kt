@@ -31,8 +31,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
@@ -84,6 +89,74 @@ fun Picture(w: Float, h: Float, modifier: Modifier = Modifier, onTap: ((Float, F
     }
 }
 
+/**
+ * A picture in two layers: [still] is drawn once into a bitmap (again only when the composition hands
+ * new lambdas or the size changes), [live] is drawn over it every frame with the seconds. The seconds are
+ * read only while drawing, so a ticking picture doesn't recompose its screen.
+ */
+@Composable
+fun LayeredPicture(w: Float, h: Float, modifier: Modifier = Modifier, onTap: ((Float, Float) -> Unit)? = null, still: Sk.() -> Unit, live: Sk.(Float) -> Unit = {}) {
+    val time = rememberSeconds()
+    var m = modifier.fillMaxWidth().aspectRatio(w / h)
+    if (onTap != null) m = m.pointerInput(w, h) {
+        detectTapGestures { o -> val k = size.width / w; onTap(o.x / k, o.y / k) }
+    }
+    androidx.compose.foundation.layout.Spacer(m.drawWithCache {
+        val k = size.width / w
+        val img = ImageBitmap(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
+        CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(img), size) {
+            withTransform({ scale(k, k, Offset.Zero) }) { Sk(this).still() }
+        }
+        onDrawBehind {
+            drawImage(img)
+            withTransform({ scale(k, k, Offset.Zero) }) { Sk(this).live(time.value) }
+        }
+    })
+}
+
+/** The night-blue background of every screen, with a faint scatter of snowflakes (drawn once). */
+fun Modifier.festiveBg(): Modifier = drawWithCache {
+    val grad = Brush.verticalGradient(listOf(Color(0xFF0E1B3D), C.bg, Color(0xFF0A1229)))
+    val r = Random(12)
+    val flakes = List(46) { Triple(Offset(r.nextFloat() * size.width, r.nextFloat() * size.height), (4f + r.nextFloat() * 7f) * density, .04f + r.nextFloat() * .06f) }
+    onDrawBehind {
+        drawRect(grad)
+        for ((o, rad, a) in flakes) for (k in 0 until 3) {
+            val ang = k * Math.PI.toFloat() / 3
+            val dx = kotlin.math.cos(ang) * rad; val dy = kotlin.math.sin(ang) * rad
+            drawLine(Color.White.copy(alpha = a), Offset(o.x - dx, o.y - dy), Offset(o.x + dx, o.y + dy), 1.1f * density)
+        }
+    }
+}
+
+/** A string of coloured bulbs sagging across the top of a screen. */
+@Composable
+fun Garland(modifier: Modifier = Modifier) {
+    Canvas(modifier.fillMaxWidth().height(22.dp)) {
+        val cols = listOf(Color(0xFFFF5A4A), Color(0xFFFFD24A), Color(0xFF5AD67A), Color(0xFF5AA8FF), Color(0xFFFF8AD8))
+        val n = 3
+        val seg = size.width / n
+        val wire = androidx.compose.ui.graphics.Path()
+        for (i in 0 until n) {
+            val x0 = i * seg
+            if (i == 0) wire.moveTo(x0, 2.dp.toPx())
+            wire.quadraticTo(x0 + seg / 2, 14.dp.toPx(), x0 + seg, 2.dp.toPx())
+        }
+        drawPath(wire, Color(0xFF1C2A1C), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+        var b = 0
+        for (i in 0 until n) for (j in 1..5) {
+            val t = j / 6f
+            val x = i * seg + seg * t
+            val y = 2.dp.toPx() + 2 * (1 - t) * t * 12.dp.toPx() * 2 / 2
+            val col = cols[b++ % cols.size]
+            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = .45f), Color.Transparent), Offset(x, y + 5.dp.toPx()), 9.dp.toPx()), 9.dp.toPx(), Offset(x, y + 5.dp.toPx()))
+            drawRect(Color(0xFF2A2A2A), Offset(x - 1.6f * density, y), androidx.compose.ui.geometry.Size(3.2f * density, 2.6f * density))
+            drawOval(col, Offset(x - 2.6f * density, y + 2.2f * density), androidx.compose.ui.geometry.Size(5.2f * density, 7f * density))
+            drawCircle(Color.White.copy(alpha = .7f), 1f * density, Offset(x - 1f * density, y + 4.4f * density))
+        }
+    }
+}
+
 /** Slow falling snow over a picture. */
 @Composable
 fun Snow(modifier: Modifier = Modifier, flakes: Int = 70) {
@@ -103,7 +176,9 @@ fun Snow(modifier: Modifier = Modifier, flakes: Int = 70) {
 @Composable
 fun WarmButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        modifier.clip(Sh.Sm).background(if (enabled) C.warm else C.warm.copy(alpha = .35f)).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
+        modifier.clip(Sh.Sm)
+            .background(if (enabled) Brush.verticalGradient(listOf(Color(0xFFFFD877), C.warm, Color(0xFFE0A93C))) else Brush.linearGradient(listOf(C.warm.copy(alpha = .35f), C.warm.copy(alpha = .35f))))
+            .border(1.dp, Color(0x66FFF4CC), Sh.Sm).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = T.Button, color = C.onWarm, textAlign = TextAlign.Center) }
 }
@@ -135,4 +210,4 @@ fun PaperSheet(visible: Boolean, onDismiss: () -> Unit, content: @Composable Col
 }
 
 @Composable
-fun Eyebrow(text: String, modifier: Modifier = Modifier) = Text(text.uppercase(), style = T.Eyebrow, modifier = modifier)
+fun Eyebrow(text: String, modifier: Modifier = Modifier) = Text("❄  " + text.uppercase(), style = T.Eyebrow, modifier = modifier)

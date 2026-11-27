@@ -31,6 +31,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
@@ -131,7 +134,7 @@ fun Root(settings: Settings, fixedNow: Long? = null, startTab: Tab = Tab.HOUSE, 
         }
     }
 
-    Box(Modifier.fillMaxSize().background(C.bg)) {
+    Box(Modifier.fillMaxSize().festiveBg()) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
                 when (tab) {
@@ -162,13 +165,15 @@ fun Root(settings: Settings, fixedNow: Long? = null, startTab: Tab = Tab.HOUSE, 
 
 @Composable
 private fun BottomBar(tab: Tab, onTab: (Tab) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(C.bg2).navigationBarsPadding().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        for ((tb, glyph, label) in listOf(Triple(Tab.HOUSE, "▦", t("Дом", "House")), Triple(Tab.NOTES, "✎", t("Блокнот", "Notebook")), Triple(Tab.TREE, "▲", t("Ёлка", "Tree")))) {
+    Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(C.bg2, androidx.compose.ui.graphics.Color(0xFF0A1226))))
+        .drawBehind { drawLine(C.gold.copy(alpha = .45f), androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), density) }
+        .navigationBarsPadding().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        for ((tb, glyph, label) in listOf(Triple(Tab.HOUSE, "⌂", t("Дом", "House")), Triple(Tab.NOTES, "✎", t("Блокнот", "Notebook")), Triple(Tab.TREE, "✦", t("Ёлка", "Tree")))) {
             val on = tb == tab
-            Column(Modifier.weight(1f).clickable { onTab(tb) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(glyph, style = T.Body, color = if (on) C.warm else C.dim)
-                Spacer(Modifier.height(1.dp))
-                Text(label, style = T.Muted, color = if (on) C.warm else C.dim)
+            Column(Modifier.weight(1f).clickable { onTab(tb) }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(glyph, style = T.Body.copy(fontSize = 19.sp), color = if (on) C.warm else C.dim)
+                Text(label, style = T.Muted.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = if (on) C.warm else C.dim)
+                Spacer(Modifier.padding(top = 3.dp).height(3.dp).width(if (on) 22.dp else 0.dp).clip(Sh.Sm).background(C.red))
             }
         }
     }

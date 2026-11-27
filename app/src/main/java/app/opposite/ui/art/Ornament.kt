@@ -106,3 +106,19 @@ fun Sk.ornament(d: Int, rare: Boolean, reflect: Color? = null) {
     if (rare) for ((i, pt) in listOf(-6f to 4f, 5f to -3f, 2f to 8f, -3f to -7f, 7f to 6f, -8f to -2f, 0f to 0f, 4f to 3f).withIndex())
         circle(pt.first, pt.second, if (i % 3 != 0) .7f else 1.1f, c(0xFFFFF6C8))
 }
+
+/** The painted glass ornament for window [d] under a code-drawn cap (gold for a «granny's» one). False if missing. */
+fun Sk.paintedOrnament(d: Int, rare: Boolean): Boolean {
+    val a = aspect("orn_$d") ?: return false
+    val long = d % 8 == 2
+    var h = if (long) 40f else 28f
+    var w = h * a
+    if (w > 28f) { w = 28f; h = w / a }
+    image("orn_$d", -w / 2, -13f, w, h)
+    val capBrush = Brush.horizontalGradient(
+        if (rare) listOf(c(0xFF8A6A20), c(0xFFFFE9A0), c(0xFF9A7420)) else listOf(c(0xFF7A7F88), c(0xFFF4F6FA), c(0xFF80858E)), -4f, 4f)
+    stroke("M0 -17 q-3 -5 0 -8 q3 3 0 8", c(0xFFBBBBBB), .8f)
+    rect(-4f, -17.5f, 8f, 5.5f, capBrush, rx = 1.2f)
+    if (rare) for (i in 0 until 7) circle(-w / 3 + (i * 37 % 11) / 11f * w * .66f, -6f + (i * 53 % 13) / 13f * h * .7f, .8f, c(0xFFFFE08A), .9f)
+    return true
+}

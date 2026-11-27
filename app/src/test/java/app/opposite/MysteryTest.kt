@@ -76,4 +76,14 @@ class MysteryTest {
         s = Rules.accuse(s, "zoya", 2)
         assertTrue(s.over)
     }
+
+    @Test fun everyOtherEveningKeepsAWindowForTwoEvenings() {
+        val start = java.time.LocalDate.of(2026, 12, 1)
+        val s = app.opposite.domain.Season.new(start, "zoya", kotlin.random.Random(1), step = 2)
+        assertEquals(0, s.day(start.minusDays(1)))
+        assertEquals(1, s.day(start))
+        assertEquals(1, s.day(start.plusDays(1)))
+        assertEquals(2, s.day(start.plusDays(2)))
+        assertEquals(start.plusDays(46), s.date(24))
+    }
 }
