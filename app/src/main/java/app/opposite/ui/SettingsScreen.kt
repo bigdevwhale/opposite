@@ -100,7 +100,7 @@ fun SettingsScreen(settings: Settings, evening: Evening, acts: Acts) {
             }
             StartChooser(evening.today, evening.season.step) { from, step -> go(from, step) }
         }
-        Column(Modifier.padding(16.dp).fillMaxWidth().clip(Sh.Md).border(1.dp, C.line, Sh.Md).padding(14.dp)) {
+        Postcard(Modifier.padding(16.dp)) {
             Text(t("Как это устроено", "How it works"), style = T.Name)
             Text(
                 t("Окно загорается после настоящего заката, когда вы сделали огонёк. В каждой комнате есть улика о Тайном Деде; улики сначала расплывчатые, а точные появляются ближе к концу, так что загадка решается за пару окон до последнего. Пропущенные окна можно зажечь свечой: свеча прибавляется за огонёк в воскресенье. Всё хранится только на телефоне.",
@@ -129,7 +129,7 @@ fun SettingsScreen(settings: Settings, evening: Evening, acts: Acts) {
 
 @Composable
 private fun Item(title: String, sub: String?, onClick: () -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth().clip(Sh.Md).background(C.bg2).border(1.dp, C.line, Sh.Md).clickable(onClick = onClick).padding(14.dp)) {
+    Postcard(Modifier.padding(horizontal = 16.dp, vertical = 5.dp), onClick = onClick) {
         Text(title, style = T.Body)
         if (sub != null) Text(sub, style = T.Muted)
     }

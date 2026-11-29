@@ -74,34 +74,18 @@ fun HouseScreen(evening: Evening, settings: Settings, acts: Acts, igniting: Int,
     val s = evening.season
     val ru = LocalRu.current
     val numbers = androidx.compose.ui.text.rememberTextMeasurer()
-    val scroll = rememberScrollState()
-    // the card's bottom and the screen's bottom, in window pixels: the sticky spark shows while the card's button is out of sight
-    var cardBottom by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(Float.MAX_VALUE) }
-    var boxBottom by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    Box(Modifier.fillMaxSize().onGloballyPositioned { boxBottom = it.boundsInWindow().bottom }) {
-    Column(Modifier.verticalScroll(scroll)) {
-        Header(evening, acts)
+    // the whole house, tonight's card and the presents on one screen: the house shrinks to fit
+    PictureScreen(top = { Header(evening, acts) }, picture = {
         Box {
             fun look(layer: Int, t: Float = 0f) = FacadeLook(dusk = evening.dusk, state = evening::state, hasGift = { s.gifts.containsKey(it) }, t = t, igniting = igniting, ignite = ignite, numbers = numbers, layer = layer)
-            LayeredPicture(HOUSE_W, HOUSE_H, onTap = { x, y -> facadeHit(x, y)?.let { tapWindow(it, evening, acts, ru) } },
+            LayeredPicture(HOUSE_W, HOUSE_H, Modifier.clip(Sh.Md), fill = false, onTap = { x, y -> facadeHit(x, y)?.let { tapWindow(it, evening, acts, ru) } },
                 still = { facade(look(1)) }, live = { t -> facade(look(2, t)) })
             Snow(Modifier.matchParentSize())
         }
-        Box(Modifier.onGloballyPositioned { cardBottom = it.boundsInWindow().top + it.size.height }) { TodayCard(evening, acts) }
+    }) {
+        TodayCard(evening, acts)
         GiftsLine(s, acts)
-        Spacer(Modifier.height(20.dp))
-    }
-    // tonight's spark, within reach without scrolling past the house
-    val d = evening.day
-    val canLight = !s.over && d in 1..Season.DAYS && evening.state(d) == WinState.TODAY
-    androidx.compose.animation.AnimatedVisibility(
-        canLight && cardBottom > boxBottom, Modifier.align(Alignment.BottomCenter),
-        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 }, exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 2 },
-    ) {
-        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(C.bg.copy(alpha = 0f), C.bg.copy(alpha = .92f), C.bg))).padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 12.dp)) {
-            WarmButton(t("✦  Огонёк на сегодня · окно $d", "✦  Tonight's spark · window $d"), Modifier.fillMaxWidth().shadow(10.dp, Sh.Sm)) { acts.sheet(Sheet.Task(d)) }
-        }
-    }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -127,9 +111,7 @@ fun monthRu(d: LocalDate) = listOf("января", "февраля", "марта
 private fun TodayCard(evening: Evening, acts: Acts) {
     val s = evening.season
     val d = evening.day
-    val box = Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().clip(Sh.Lg)
-        .background(Brush.linearGradient(listOf(C.card, C.bg2))).border(1.dp, C.line, Sh.Lg).padding(16.dp)
-    Column(box) {
+    Postcard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), ribbon = true, shape = Sh.Lg, contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
         when {
             s.over -> {
                 Eyebrow(t("Сезон закрыт", "Season closed"))
@@ -150,12 +132,12 @@ private fun TodayCard(evening: Evening, acts: Acts) {
             s.lit.containsKey(d) -> {
                 Eyebrow(t("Сегодня", "Tonight"))
                 Text(t("Окно $d горит. ${House.resident(d).name.ru} уже знает, что вы заходили.", "Window $d is lit. ${House.resident(d).name.en} knows you dropped by."), style = T.Body, modifier = Modifier.padding(top = 6.dp))
-                Text(if (d >= Season.DAYS) t("Это было последнее окно.", "That was the last window.") else if (s.step == 1) t("Следующее окно завтра, после заката.", "The next one tomorrow, after sunset.") else if (s.date(d + 1) == evening.today.plusDays(1)) t("Следующее окно завтра, после заката.", "The next one tomorrow, after sunset.") else t("Следующее окно послезавтра, после заката.", "The next one the day after tomorrow, after sunset."), style = T.Hand.copy(color = C.warm, fontSize = 20.sp_), modifier = Modifier.padding(top = 6.dp))
+                Text(if (d >= Season.DAYS) t("Это было последнее окно.", "That was the last window.") else if (s.step == 1) t("Следующее окно завтра, после заката.", "The next one tomorrow, after sunset.") else if (s.date(d + 1) == evening.today.plusDays(1)) t("Следующее окно завтра, после заката.", "The next one tomorrow, after sunset.") else t("Следующее окно послезавтра, после заката.", "The next one the day after tomorrow, after sunset."), style = T.Hand.copy(color = HandRed, fontSize = 20.sp_), modifier = Modifier.padding(top = 6.dp))
             }
             !evening.dusk -> {
                 Eyebrow(t("Сегодня · окно $d", "Tonight · window $d"))
                 Text(t("Дом ещё серый. Окно зажжётся после заката, в ${clock(evening.sunset(evening.today))}.", "The house is still grey. The window lights after sunset, at ${clock(evening.sunset(evening.today))}."), style = T.Body, modifier = Modifier.padding(top = 6.dp))
-                Text(House.resident(d).task.s(), style = T.Hand.copy(color = C.warm, fontSize = 20.sp_), modifier = Modifier.padding(top = 8.dp))
+                Text(House.resident(d).task.s(), style = T.Hand.copy(color = HandRed, fontSize = 20.sp_), modifier = Modifier.padding(top = 8.dp))
             }
             else -> {
                 Eyebrow(t("Смеркается · окно $d", "Dusk · window $d"))
@@ -167,7 +149,7 @@ private fun TodayCard(evening: Evening, acts: Acts) {
         val missed = evening.missed
         if (missed > 0 && !s.over) Text(
             t("Тёмных окон позади: $missed. Свечей: ${s.candles}.", "Dark windows behind: $missed. Candles: ${s.candles}."),
-            style = T.Hand.copy(color = C.frost, fontSize = 19.sp_), modifier = Modifier.padding(top = 8.dp),
+            style = T.Hand.copy(color = C.paperMuted, fontSize = 19.sp_), modifier = Modifier.padding(top = 8.dp),
         )
     }
 }
@@ -175,22 +157,24 @@ private fun TodayCard(evening: Evening, acts: Acts) {
 @Composable
 private fun GiftsLine(s: Season, acts: Acts) {
     val n = s.gifts.size
-    Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(Sh.Md).border(1.dp, C.line, Sh.Md).clickable { acts.open(Overlay.Gifts) }.padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Postcard(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), onClick = { acts.open(Overlay.Gifts) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Text("🎁", style = T.Body)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(t("Подарки за окнами", "Presents behind the windows"), style = T.Body)
             Text(
-                if (n == 0) t("Как в обычном адвент-календаре: шоколадка, записка, «загляни в карман». Для себя или для близкого.", "As in an ordinary advent calendar: a chocolate, a note, “look in your pocket”. For you or for someone dear.")
+                if (n == 0) t("Шоколадка, записка — для себя или для близкого", "A chocolate, a note — for you or someone dear")
                 else if (s.giftsSealed) t("$n ${plural(n, "подарок спрятан", "подарка спрятано", "подарков спрятано")}${if (s.giftsFrom.isNotBlank()) " · от: ${s.giftsFrom}" else ""}", "$n hidden${if (s.giftsFrom.isNotBlank()) " · from ${s.giftsFrom}" else ""}")
                 else t("$n ${plural(n, "окно", "окна", "окон")} с подарком", "$n ${if (n == 1) "window" else "windows"} with a present"),
                 style = T.Muted,
             )
         }
-        Text("›", style = T.Title.copy(color = C.dim))
+        Text("›", style = T.Title.copy(color = C.paperMuted))
+    }
     }
 }
+
+/** Handwriting in red ink on a postcard. */
+private val HandRed = androidx.compose.ui.graphics.Color(0xFF9E2A2B)
 
 private val Int.sp_ get() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)

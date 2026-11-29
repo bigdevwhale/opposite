@@ -75,38 +75,49 @@ fun TreeScreen(evening: Evening, settings: Settings, acts: Acts) {
     val base by produceState<ImageBitmap?>(null) { value = withContext(Dispatchers.Default) { TreeBitmap.get() } }
     var picked by remember { mutableStateOf<Int?>(null) }
     val ornaments = s.lit.keys.sorted().map { it to (it in s.rare) }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    val below = rememberScrollState()
+    val folds = rememberFolds(below)
+    // the tree fits the screen; opening the wreath or the shelf makes it a little smaller instead of scrolling
+    PictureScreen(belowScroll = below, top = {
         Header(evening, acts)
-        Eyebrow(t("Ёлка сезона · ${ornaments.size} ${plural(ornaments.size, "игрушка", "игрушки", "игрушек")}", "This season's tree · ${ornaments.size} ornaments"), Modifier.padding(start = 18.dp, top = 6.dp, bottom = 6.dp))
+        Eyebrow(t("Ёлка сезона · ${ornaments.size} ${plural(ornaments.size, "игрушка", "игрушки", "игрушек")}", "This season's tree · ${ornaments.size} ornaments"), Modifier.padding(start = 18.dp, top = 2.dp, bottom = 6.dp))
+    }, picture = {
         val img = base
-        if (img == null) Box(Modifier.fillMaxWidth().aspectRatio(TREE_W / TREE_H).background(Brush.verticalGradient(listOf(c(0xFF2A2236), c(0xFF46354A)))), contentAlignment = Alignment.Center) {
+        if (img == null) Box(Modifier.aspectRatio(TREE_W / TREE_H).background(Brush.verticalGradient(listOf(c(0xFF2A2236), c(0xFF46354A)))), contentAlignment = Alignment.Center) {
             Text(t("Ставим ёлку…", "Putting up the tree…"), style = T.Muted)
-        } else Picture(TREE_W, TREE_H, onTap = { x, y -> picked = TreeArt.hit(x, y, s.lit.keys) }) {
+        } else Picture(TREE_W, TREE_H, Modifier.clip(Sh.Md), fill = false, onTap = { x, y -> picked = TreeArt.hit(x, y, s.lit.keys) }) {
             ds.drawImage(img, IntOffset.Zero, IntSize(img.width, img.height), IntOffset.Zero, IntSize(TREE_W.toInt(), TREE_H.toInt()), filterQuality = FilterQuality.High)
             TreeArt.live(this, ornaments, time)
         }
+    }) {
         val p = picked
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().clip(Sh.Md).background(C.paper).padding(14.dp)) {
-            if (p == null) Text(t("Каждое зажжённое окно вешает на ёлку игрушку. Найденный мандарин делает её «бабушкиной». Тапните по игрушке.", "Every lit window hangs an ornament on the tree. A tangerine found makes it a “granny's” one. Tap an ornament."), style = T.Hand)
+        // the hint steps aside while the wreath or the shelf is open, so they fit without scrolling
+        androidx.compose.animation.AnimatedVisibility(folds.open == null || p != null) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(Sh.Md).background(C.paper).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            if (p == null) Text(t("Каждое окно вешает игрушку, мандарин делает её «бабушкиной». Тапните по игрушке.", "Every lit window hangs an ornament; a tangerine makes it a “granny's” one. Tap an ornament."), style = T.Hand)
             else {
                 val r = House.resident(p)
                 Text("${dateText(s.date(p))}${if (p in s.rare) t(" · бабушкина", " · granny's") else ""}".uppercase(), style = T.Eyebrow.copy(color = C.paperMuted))
                 Text("${r.name.s()}: «${r.task.s()}»", style = T.Hand)
             }
         }
-        Eyebrow(t("Венок · свечей в запасе: ${s.candles}", "Wreath · candles in reserve: ${s.candles}"), Modifier.padding(start = 18.dp, top = 10.dp))
-        Wreath(s.candles)
-        Text(
-            t("Огонёк в воскресенье зажигает свечу. Свечой можно зажечь пропущенное окно: ни стриков, ни штрафов.", "A Sunday spark lights a candle. A candle can light a missed window: no streaks, no penalties."),
-            style = T.Muted, modifier = Modifier.padding(horizontal = 24.dp),
-        )
-        Eyebrow(t("Антресоль", "Top shelf"), Modifier.padding(start = 18.dp, top = 18.dp, bottom = 4.dp))
-        if (settings.shelf.isEmpty()) Text(t("Здесь будут ёлки прошлых лет. Пока пусто.", "Trees from past years will be kept here. Empty so far."), style = T.Muted, modifier = Modifier.padding(horizontal = 18.dp))
-        for (past in settings.shelf.sortedByDescending { it.year }) Text(
-            "${past.year} · ${past.ornaments.size} ${t("игрушек", "ornaments")}${if (past.rare.isNotEmpty()) t(", бабушкиных ${past.rare.size}", ", ${past.rare.size} granny's") else ""} · ${t("Тайный Дед", "Secret Grandfather")}: ${if (past.solved) Mystery.suspect(past.culprit).name.s() else "?"}",
-            style = T.Body, modifier = Modifier.padding(horizontal = 18.dp, vertical = 3.dp),
-        )
-        Spacer(Modifier.height(24.dp))
+        }
+        Fold(folds, "wreath", t("Венок", "Wreath"), t("Свечей в запасе: ${s.candles}", "Candles in reserve: ${s.candles}")) {
+            Wreath(s.candles)
+            Text(
+                t("Огонёк в воскресенье зажигает свечу. Свечой можно зажечь пропущенное окно: ни стриков, ни штрафов.", "A Sunday spark lights a candle. A candle can light a missed window: no streaks, no penalties."),
+                style = T.Muted, modifier = Modifier.padding(horizontal = 14.dp),
+            )
+        }
+        val shelf = settings.shelf.size
+        Fold(folds, "shelf", t("Антресоль", "Top shelf"), if (shelf == 0) t("Пока пусто", "Empty so far") else t("$shelf ${plural(shelf, "ёлка", "ёлки", "ёлок")} прошлых лет", "$shelf ${if (shelf == 1) "tree" else "trees"} from past years")) {
+            if (settings.shelf.isEmpty()) Text(t("Здесь будут ёлки прошлых лет.", "Trees from past years will be kept here."), style = T.Muted, modifier = Modifier.padding(horizontal = 14.dp))
+            for (past in settings.shelf.sortedByDescending { it.year }) Text(
+                "${past.year} · ${past.ornaments.size} ${t("игрушек", "ornaments")}${if (past.rare.isNotEmpty()) t(", бабушкиных ${past.rare.size}", ", ${past.rare.size} granny's") else ""} · ${t("Тайный Дед", "Secret Grandfather")}: ${if (past.solved) Mystery.suspect(past.culprit).name.s() else "?"}",
+                style = T.Body, modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 

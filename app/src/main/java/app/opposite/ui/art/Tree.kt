@@ -14,8 +14,16 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
-const val TREE_W = 320f
+/** The picture: tree.webp is a square 1536×1536 painting = TREE_W×TREE_H (stretched a little, as before). */
+const val TREE_W = 480f
 const val TREE_H = 460f
+
+/**
+ * The first painting was 1024×1536 = [TREE_CORE_W]×[TREE_H]; it now sits in the middle of the wider one
+ * starting at [TREE_X], and everything measured on it (garlands, slots, bulbs) is drawn shifted by that.
+ */
+private const val TREE_CORE_W = 320f
+private const val TREE_X = 80f
 
 /**
  * The season's tree, grown branch by branch: nine whorls of branches around the trunk, each branch a
@@ -114,8 +122,14 @@ object TreeArt {
 
     /** Room, tree, rain, tinsel, spire, snow, figures, gifts — everything that doesn't move. */
     fun base(sk: Sk) = with(sk) {
+        val painted = image("tree", 0f, 0f, TREE_W, TREE_H)
+        if (!painted) rect(0f, 0f, TREE_W, TREE_H, Brush.verticalGradient(listOf(c(0xFF2A2236), c(0xFF46354A)), 0f, 400f))
+        group(TREE_X) { core(painted) }
+    }
+
+    private fun Sk.core(painted: Boolean) {
         val r = Random(2026)
-        if (image("tree", 0f, 0f, TREE_W, TREE_H)) {
+        if (painted) {
             // провод гирлянды поверх нарисованной ёлки; лампочки и игрушки — в live()
             for ((yy, tilt, sag) in garlands) {
                 val f = swag(yy, tilt, sag)
@@ -123,7 +137,7 @@ object TreeArt {
                 for (i in 0..40) { val p = f(i / 40f); sb.append(if (i == 0) "M${p.x} ${p.y}" else " L${p.x} ${p.y}") }
                 stroke(sb.toString(), c(0xFF142414), .9f, .8f)
             }
-            return@with
+            return
         }
         room()
         // ствол и тёмная сердцевина, чтобы между ветками не просвечивало
@@ -172,7 +186,7 @@ object TreeArt {
         }
         spire()
         under(r)
-        grain(0f, 0f, TREE_W, TREE_H, .07f)
+        grain(0f, 0f, TREE_CORE_W, TREE_H, .07f)
     }
 
     private fun Sk.branch(b: Branch, r: Random) {
@@ -227,14 +241,14 @@ object TreeArt {
     }
 
     private fun Sk.room() {
-        rect(0f, 0f, TREE_W, TREE_H, Brush.verticalGradient(listOf(c(0xFF2A2236), c(0xFF46354A)), 0f, 400f))
+        rect(0f, 0f, TREE_CORE_W, TREE_H, Brush.verticalGradient(listOf(c(0xFF2A2236), c(0xFF46354A)), 0f, 400f))
         var x = 0f
-        while (x < TREE_W) { rect(x, 0f, 10f, 400f, Color.White, .025f); x += 24f }
+        while (x < TREE_CORE_W) { rect(x, 0f, 10f, 400f, Color.White, .025f); x += 24f }
         var y = 24f
         var row = 0
         while (y < 390f) {
             var fx = 12f + (row % 2) * 12f
-            while (fx < TREE_W) { path("M$fx ${y - 4} l3 4 l-3 4 l-3 -4Z", c(0xFFC9A25A), .12f); fx += 24f }
+            while (fx < TREE_CORE_W) { path("M$fx ${y - 4} l3 4 l-3 4 l-3 -4Z", c(0xFFC9A25A), .12f); fx += 24f }
             y += 34f; row++
         }
         // окно со снегом
@@ -248,9 +262,9 @@ object TreeArt {
         path("M8 26 h36 q-8 60 4 126 h-40Z", c(0xFF7A2A30), .92f)
         stroke("M18 26 q-4 60 2 126 M30 26 q-6 60 4 126", c(0xFF5A1A20), 2f, .5f)
         // пол и ковёр
-        rect(0f, 398f, TREE_W, 62f, Brush.verticalGradient(listOf(c(0xFF3A2618), c(0xFF6A4A30)), 398f, 460f))
+        rect(0f, 398f, TREE_CORE_W, 62f, Brush.verticalGradient(listOf(c(0xFF3A2618), c(0xFF6A4A30)), 398f, 460f))
         for (i in 0 until 11) line(i * 36f - 10, 398f, i * 36f - 34, 460f, c(0xFF2A1A10), 1f, .5f)
-        rect(0f, 394f, TREE_W, 5f, c(0xFF2A1A10))
+        rect(0f, 394f, TREE_CORE_W, 5f, c(0xFF2A1A10))
         ellipse(CX, 430f, 140f, 20f, c(0xFF6A2028))
         ds.drawOval(c(0xFFD8A84A), Offset(CX - 124, 415f), androidx.compose.ui.geometry.Size(248f, 30f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 3f))))
         glow(CX, 250f, 200f, c(0xFFFFCF7A), .35f)
@@ -310,7 +324,7 @@ object TreeArt {
     }
 
     /** Ornaments of lit windows and the twinkling bulbs, over [base]. [t] is seconds. */
-    fun live(sk: Sk, ornaments: List<Pair<Int, Boolean>>, t: Float) = with(sk) {
+    fun live(sk: Sk, ornaments: List<Pair<Int, Boolean>>, t: Float) = sk.group(TREE_X) {
         for (b in bulbs) {
             val a = .55f + .45f * sin(t * 1.7f + b.phase)
             glow(b.x, b.y + 4, 15f, b.color, .38f * a)
@@ -329,6 +343,7 @@ object TreeArt {
     }
 
     /** Which ornament (window) is at tree point (x, y), among [days]. */
-    fun hit(x: Float, y: Float, days: Collection<Int>): Int? =
+    fun hit(px: Float, y: Float, days: Collection<Int>): Int? = (px - TREE_X).let { x ->
         days.minByOrNull { val p = slots[it - 1]; hypot(p.x - x, p.y + 20 - y) }?.takeIf { val p = slots[it - 1]; hypot(p.x - x, p.y + 20 - y) < 22f }
+    }
 }

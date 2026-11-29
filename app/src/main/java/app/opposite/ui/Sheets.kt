@@ -38,8 +38,8 @@ fun Sheets(sheet: Sheet?, evening: Evening, acts: Acts) {
     }
 }
 
-private val paperBody = T.Body.copy(color = C.paperInk)
-private val paperMuted = T.Muted.copy(color = C.paperMuted)
+private val paperBody @Composable get() = T.Body.copy(color = C.paperInk)
+private val paperMuted @Composable get() = T.Muted.copy(color = C.paperMuted)
 
 @Composable
 private fun TaskSheet(d: Int, evening: Evening, acts: Acts, late: Boolean) {

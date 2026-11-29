@@ -17,16 +17,19 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.opposite.R
 
-/** New Year's Eve: deep blue night, gold of tinsel, red of ribbons, fir green, the cream of a school notebook. */
+/**
+ * New Year's Eve: a clear winter-evening blue (lighter than deep night), gold of tinsel, red of ribbons,
+ * fir green, and cream postcards and the school notebook laid over it.
+ */
 object C {
-    val bg = Color(0xFF0B1530)
-    val bg2 = Color(0xFF12203F)
-    val card = Color(0xFF1A2B52)
-    val line = Color(0xFF34497A)
+    val bg = Color(0xFF1C3264)
+    val bg2 = Color(0xFF24407A)
+    val card = Color(0xFF2C4C8A)
+    val line = Color(0xFF5674B0)
     val gold = Color(0xFFE8BE5A)
-    val ink = Color(0xFFF1EADB)
-    val dim = Color(0xFFA3AECB)
-    val faint = Color(0xFF6E7C9E)
+    val ink = Color(0xFFFBEFDD)
+    val dim = Color(0xFFC3D0EC)
+    val faint = Color(0xFF8E9FC8)
     val warm = Color(0xFFF6C65B)
     val onWarm = Color(0xFF2A1A08)
     val frost = Color(0xFFA9C8F2)
@@ -35,9 +38,13 @@ object C {
     val paperInk = Color(0xFF3A2F25)
     val paperMuted = Color(0xFF8B7A66)
     val red = Color(0xFFD0453B)
+    val ribbon = Color(0xFFB3202C)
     val green = Color(0xFF2F7A46)
     val clue = Color(0xFFFFF4C9)
 }
+
+/** True inside a cream postcard: text styles turn dark there. */
+val LocalOnPaper = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** Headlines: a New Year postcard script. */
 val Festive = FontFamily(Font(R.font.lobster, FontWeight.Normal))
@@ -60,15 +67,16 @@ object Sh {
 }
 
 object T {
-    val Title = TextStyle(fontFamily = Festive, fontSize = 27.sp, lineHeight = 32.sp, color = C.ink)
-    val Name = TextStyle(fontFamily = Festive, fontSize = 23.sp, lineHeight = 28.sp, color = C.ink)
-    val Eyebrow = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, letterSpacing = .14.em, color = C.gold)
-    val Body = TextStyle(fontFamily = Nunito, fontSize = 15.5.sp, lineHeight = 23.sp, color = C.ink)
-    val Muted = TextStyle(fontFamily = Nunito, fontSize = 13.sp, lineHeight = 19.sp, color = C.dim)
+    private val paper @Composable get() = LocalOnPaper.current
+    val Title @Composable get() = TextStyle(fontFamily = Festive, fontSize = 27.sp, lineHeight = 32.sp, color = if (paper) C.paperInk else C.ink)
+    val Name @Composable get() = TextStyle(fontFamily = Festive, fontSize = 23.sp, lineHeight = 28.sp, color = if (paper) C.paperInk else C.ink)
+    val Eyebrow @Composable get() = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, letterSpacing = .14.em, color = if (paper) C.ribbon else C.gold)
+    val Body @Composable get() = TextStyle(fontFamily = Nunito, fontSize = 15.5.sp, lineHeight = 23.sp, color = if (paper) C.paperInk else C.ink)
+    val Muted @Composable get() = TextStyle(fontFamily = Nunito, fontSize = 13.sp, lineHeight = 19.sp, color = if (paper) C.paperMuted else C.dim)
     val Hand = TextStyle(fontFamily = app.opposite.ui.theme.Hand, fontSize = 21.sp, lineHeight = 27.sp, color = C.paperInk)
     val HandBig = TextStyle(fontFamily = app.opposite.ui.theme.Hand, fontSize = 26.sp, lineHeight = 31.sp, color = C.paperInk)
     val Button = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 15.5.sp)
-    val Count = TextStyle(fontFamily = Festive, fontSize = 22.sp, color = C.warm)
+    val Count @Composable get() = TextStyle(fontFamily = Festive, fontSize = 22.sp, color = if (paper) C.ribbon else C.warm)
 }
 
 @Composable

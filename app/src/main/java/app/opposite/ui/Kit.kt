@@ -31,12 +31,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -78,8 +80,8 @@ fun rememberSeconds(): State<Float> {
 
 /** Draws a picture made in its own w×h units, scaled to the width; taps come back in picture units. */
 @Composable
-fun Picture(w: Float, h: Float, modifier: Modifier = Modifier, onTap: ((Float, Float) -> Unit)? = null, draw: Sk.(DrawScope) -> Unit) {
-    var m = modifier.fillMaxWidth().aspectRatio(w / h)
+fun Picture(w: Float, h: Float, modifier: Modifier = Modifier, fill: Boolean = true, onTap: ((Float, Float) -> Unit)? = null, draw: Sk.(DrawScope) -> Unit) {
+    var m = (if (fill) modifier.fillMaxWidth() else modifier).aspectRatio(w / h)
     if (onTap != null) m = m.pointerInput(w, h) {
         detectTapGestures { o -> val k = size.width / w; onTap(o.x / k, o.y / k) }
     }
@@ -95,9 +97,9 @@ fun Picture(w: Float, h: Float, modifier: Modifier = Modifier, onTap: ((Float, F
  * read only while drawing, so a ticking picture doesn't recompose its screen.
  */
 @Composable
-fun LayeredPicture(w: Float, h: Float, modifier: Modifier = Modifier, onTap: ((Float, Float) -> Unit)? = null, still: Sk.() -> Unit, live: Sk.(Float) -> Unit = {}) {
+fun LayeredPicture(w: Float, h: Float, modifier: Modifier = Modifier, fill: Boolean = true, onTap: ((Float, Float) -> Unit)? = null, still: Sk.() -> Unit, live: Sk.(Float) -> Unit = {}) {
     val time = rememberSeconds()
-    var m = modifier.fillMaxWidth().aspectRatio(w / h)
+    var m = (if (fill) modifier.fillMaxWidth() else modifier).aspectRatio(w / h)
     if (onTap != null) m = m.pointerInput(w, h) {
         detectTapGestures { o -> val k = size.width / w; onTap(o.x / k, o.y / k) }
     }
@@ -114,17 +116,92 @@ fun LayeredPicture(w: Float, h: Float, modifier: Modifier = Modifier, onTap: ((F
     })
 }
 
-/** The night-blue background of every screen, with a faint scatter of snowflakes (drawn once). */
+/**
+ * A screen that doesn't scroll as a whole: [top], then the picture in whatever height is left (pictures
+ * inside should pass `fill = false` so they fit it), then [below] at its own height but no taller than
+ * [maxBelow] of the screen; only [below] scrolls, and only when it is longer than that.
+ */
+@Composable
+fun PictureScreen(
+    modifier: Modifier = Modifier,
+    belowScroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    maxBelow: Float = .5f,
+    top: @Composable ColumnScope.() -> Unit,
+    picture: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+    below: @Composable ColumnScope.() -> Unit,
+) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize()) {
+        val limit = maxHeight * maxBelow
+        Column(Modifier.fillMaxSize()) {
+            top()
+            Box(Modifier.weight(1f, fill = false).fillMaxWidth(), contentAlignment = Alignment.Center, content = picture)
+            Column(Modifier.fillMaxWidth().heightIn(max = limit).verticalScroll(belowScroll), content = below)
+        }
+    }
+}
+
+/**
+ * The winter-evening blue behind every screen: lighter at the top with a faint warm glow, deeper below,
+ * a scatter of snowflakes and a few gold sparks (all drawn once).
+ */
 fun Modifier.festiveBg(): Modifier = drawWithCache {
-    val grad = Brush.verticalGradient(listOf(Color(0xFF0E1B3D), C.bg, Color(0xFF0A1229)))
+    val grad = Brush.verticalGradient(listOf(Color(0xFF2E4C8C), Color(0xFF223E78), C.bg, Color(0xFF15264E)))
+    val lamp = Brush.radialGradient(listOf(Color(0x26FFD890), Color(0x0CFFC060), Color.Transparent), Offset(size.width * .5f, -size.width * .1f), size.width * 1.1f)
     val r = Random(12)
-    val flakes = List(46) { Triple(Offset(r.nextFloat() * size.width, r.nextFloat() * size.height), (4f + r.nextFloat() * 7f) * density, .04f + r.nextFloat() * .06f) }
+    val sparks = List(40) { Triple(Offset(r.nextFloat() * size.width, r.nextFloat() * size.height), (1f + r.nextFloat() * 1.6f) * density, .12f + r.nextFloat() * .22f) }
+    val stars = List(28) { Triple(Offset(r.nextFloat() * size.width, r.nextFloat() * size.height), (3f + r.nextFloat() * 3f) * density, .10f + r.nextFloat() * .10f) }
     onDrawBehind {
         drawRect(grad)
-        for ((o, rad, a) in flakes) for (k in 0 until 3) {
+        drawRect(lamp)
+        for ((o, rad, a) in sparks) drawCircle(C.gold.copy(alpha = a * .8f), rad, o)
+        // snowflakes: three crossed strokes each
+        for ((o, rad, a) in stars) for (k in 0 until 3) {
             val ang = k * Math.PI.toFloat() / 3
-            val dx = kotlin.math.cos(ang) * rad; val dy = kotlin.math.sin(ang) * rad
+            val dx = kotlin.math.cos(ang) * rad * 1.6f; val dy = kotlin.math.sin(ang) * rad * 1.6f
             drawLine(Color.White.copy(alpha = a), Offset(o.x - dx, o.y - dy), Offset(o.x + dx, o.y + dy), 1.1f * density)
+        }
+    }
+}
+
+/**
+ * A cream New Year postcard: warm paper, a gold edge with a hairline inside it, and with [ribbon] a red
+ * ribbon across the top-right corner. Text styles inside turn dark (see LocalOnPaper).
+ */
+@Composable
+fun Postcard(
+    modifier: Modifier = Modifier,
+    ribbon: Boolean = false,
+    shape: androidx.compose.ui.graphics.Shape = Sh.Md,
+    onClick: (() -> Unit)? = null,
+    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(14.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(
+        modifier.fillMaxWidth().shadow(8.dp, shape, ambientColor = Color(0xFF06102A), spotColor = Color(0xFF06102A)).clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xFFFFF8EA), Color(0xFFF4E5C8))))
+            .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFF3D483), Color(0xFFB8862E), Color(0xFFF3D483))), shape)
+            .drawWithCache {
+                val inset = 4.dp.toPx()
+                val corner = 10.dp.toPx()
+                val band = 9.dp.toPx()
+                val reach = 44.dp.toPx()
+                val ribbonPath = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(size.width - reach, 0f); lineTo(size.width - reach + band * 1.41f, 0f)
+                    lineTo(size.width, reach - band * 1.41f); lineTo(size.width, reach); close()
+                }
+                onDrawBehind {
+                    drawRoundRect(Color(0x99C9A04A), Offset(inset, inset), androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * inset),
+                        androidx.compose.ui.geometry.CornerRadius(corner), style = androidx.compose.ui.graphics.drawscope.Stroke(.8.dp.toPx()))
+                    if (ribbon) {
+                        drawPath(ribbonPath, Brush.linearGradient(listOf(Color(0xFFD7343E), C.ribbon, Color(0xFF8E1520)), Offset(size.width - reach, 0f), Offset(size.width, reach)))
+                        drawPath(ribbonPath, Color(0xFFF3D483), style = androidx.compose.ui.graphics.drawscope.Stroke(.8.dp.toPx()))
+                    }
+                }
+            }
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(app.opposite.ui.theme.LocalOnPaper provides true) {
+            Column(Modifier.padding(contentPadding), content = content)
         }
     }
 }
@@ -186,9 +263,9 @@ fun WarmButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
 @Composable
 fun GhostButton(text: String, modifier: Modifier = Modifier, dark: Boolean = true, onClick: () -> Unit) {
     Box(
-        modifier.clip(Sh.Sm).border(1.dp, if (dark) C.line else Color(0xFFC9B99D), Sh.Sm).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+        modifier.clip(Sh.Sm).border(1.dp, if (dark && !app.opposite.ui.theme.LocalOnPaper.current) C.line else Color(0xFFC9B99D), Sh.Sm).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = T.Button, color = if (dark) C.ink else C.paperInk, textAlign = TextAlign.Center) }
+    ) { Text(text, style = T.Button, color = if (dark && !app.opposite.ui.theme.LocalOnPaper.current) C.ink else C.paperInk, textAlign = TextAlign.Center) }
 }
 
 /** A cream bottom sheet over a dimmed screen; tap outside to close. */

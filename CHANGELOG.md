@@ -6,6 +6,21 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.2.0]
+
+- A brighter, more festive look: a lighter winter-evening blue with snowflakes and gold sparks, and cards as cream postcards with a gold edge; tonight's card and windows with a present get a red ribbon.
+- A snowy tab bar: a snow cap with icicles, a twinkling garland, and the chosen tab glowing like a lit window.
+- No more scrolling past the pictures: the house, the tree and each room fit on one screen together with the text under them.
+- The house and the tree are painted wider and now fill the whole width.
+- Fold-out sections: the case and the suspects in the notebook, the wreath and the top shelf by the tree; one opens at a time and the screen moves to it. The case lists found clues only, the rest is one line.
+- Suspect cards are all the same size.
+
+<!-- tg
+«Дом напротив» 1.2.0: новое праздничное оформление — светлый синий фон, карточки-открытки с золотой каймой и красной лентой, снежное меню с гирляндой.
+Дом, ёлка и комнаты теперь целиком помещаются на экран, листать не нужно; дом и ёлка нарисованы шире, во всю ширину.
+В блокноте и у ёлки разделы раскрываются по нажатию, карточки подозреваемых одного размера.
+-->
+
 ## [1.1.0]
 
 - New art: the house, all 24 rooms, 33 residents, their things, the tree and 24 glass ornaments are now watercolour-and-gouache paintings; a daytime house too.

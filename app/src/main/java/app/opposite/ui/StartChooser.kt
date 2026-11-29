@@ -73,7 +73,7 @@ fun StartChooser(today: LocalDate, initialStep: Int = 1, onStart: (from: LocalDa
 
 @Composable
 private fun StartOption(title: String, sub: String, onClick: () -> Unit) {
-    Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(Sh.Md).background(C.card).border(1.dp, C.line, Sh.Md).clickable(onClick = onClick).padding(14.dp)) {
+    Postcard(Modifier.padding(top = 10.dp), onClick = onClick) {
         Text(title, style = T.Name)
         if (sub.isNotBlank()) Text(sub, style = T.Muted, modifier = Modifier.padding(top = 2.dp))
     }

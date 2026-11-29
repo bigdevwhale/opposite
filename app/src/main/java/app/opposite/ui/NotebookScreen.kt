@@ -1,5 +1,14 @@
 package app.opposite.ui
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -101,13 +110,24 @@ fun NotebookScreen(evening: Evening, acts: Acts) {
     val found = s.clues.count { Mystery.slots.containsKey(it) }
     val total = Mystery.slots.size
     val can = s.lit.containsKey(24) && !s.over
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    val folds = rememberFolds(scroll, if (can) "suspects" else "case")
+    Column(Modifier.verticalScroll(scroll)) {
         Header(evening, acts)
         Eyebrow(t("Кто носит подарки?", "Who brings the presents?"), Modifier.padding(start = 18.dp, top = 6.dp))
-        NotePage {
-            RuledText(t("Дело о Тайном Деде · улик $found из $total", "The Secret Grandfather case · $found of $total clues"), T.Name.copy(color = C.paperInk, fontSize = 17.sp))
+        val caseOpen = folds.isOpen("case")
+        NotePage(Modifier.foldAnchor(folds, "case").animateContentSize(tween(260))) {
+            PageTitle(t("Дело о Тайном Деде · улик $found из $total", "The Secret Grandfather case · $found of $total clues"), caseOpen) { folds.toggle("case") }
+            if (!caseOpen) {
+                val last = s.clues.filter { Mystery.slots.containsKey(it) }.maxOrNull()?.let { s.clue(it) }
+                RuledText(
+                    if (last != null) t("Последняя улика: ", "Latest clue: ") + last.text.s() else t("Пока ни одной улики. Тапните, чтобы открыть дело.", "No clues yet. Tap to open the case."),
+                    T.Hand, Modifier.clickable { folds.toggle("case") },
+                )
+            } else {
             RuledText(t("Кто-то оставляет подарки под дверями. Никто не видел кто. Подозреваемых десять, у каждого свои привычки.", "Someone leaves presents at the doors. Nobody has seen who. There are ten suspects, each with their own habits."), T.Hand.copy(color = c(0xFF8B5A3A)))
-            for (d in Mystery.slots.keys.sorted()) {
+            val (known, ahead) = Mystery.slots.keys.sorted().partition { it in s.clues || s.lit.containsKey(it) }
+            for (d in known) {
                 val clue = if (d in s.clues) s.clue(d) else null
                 if (clue != null) {
                     val tag = clue.attr?.let { t(it.ru, it.en) } ?: t("алиби", "alibi")
@@ -119,15 +139,29 @@ fun NotebookScreen(evening: Evening, acts: Acts) {
                     if (s.lit.containsKey(d)) Modifier.clickable { acts.open(Overlay.Room(d)) } else Modifier,
                 )
             }
+            if (ahead.isNotEmpty()) RuledText(
+                t("· · ·  впереди ещё ${ahead.size} ${plural(ahead.size, "улика", "улики", "улик")}", "· · ·  ${ahead.size} more ${if (ahead.size == 1) "clue" else "clues"} ahead"),
+                T.Hand.copy(color = c(0xFFB6A993)),
+            )
+            }
         }
         val left = Mystery.suspects.count { it.id !in s.struck }
-        NotePage {
-            RuledText(t("Подозреваемые · осталось $left", "Suspects · $left left"), T.Name.copy(color = C.paperInk, fontSize = 17.sp))
-            RuledText(t("Тапните, чтобы открыть досье и сверить с уликами.", "Tap to open a file and check it against the clues."), T.Hand.copy(fontSize = 19.sp))
-            Column(Modifier.padding(top = 8.dp)) {
-                for (row in Mystery.suspects.chunked(5)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
-                        for (p in row) SuspectCard(p, struck = p.id in s.struck, chosen = s.guess == p.id, Modifier.weight(1f)) { acts.sheet(Sheet.Dossier(p.id)) }
+        val suspectsOpen = folds.isOpen("suspects")
+        NotePage(Modifier.foldAnchor(folds, "suspects").animateContentSize(tween(260))) {
+            PageTitle(t("Подозреваемые · осталось $left", "Suspects · $left left"), suspectsOpen) { folds.toggle("suspects") }
+            if (suspectsOpen) {
+                RuledText(t("Тапните, чтобы открыть досье и сверить с уликами.", "Tap to open a file and check it against the clues."), T.Hand.copy(fontSize = 19.sp))
+                // every card as tall as the tallest one, whatever wraps onto a second line
+                var tallest by remember(LocalRu.current) { androidx.compose.runtime.mutableIntStateOf(0) }
+                val minH = with(LocalDensity.current) { tallest.toDp() }
+                Column(Modifier.padding(top = 8.dp)) {
+                    for (row in Mystery.suspects.chunked(5)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                            for (p in row) SuspectCard(
+                                p, struck = p.id in s.struck, chosen = s.guess == p.id,
+                                Modifier.weight(1f).onSizeChanged { if (it.height > tallest) tallest = it.height }.heightIn(min = minH),
+                            ) { acts.sheet(Sheet.Dossier(p.id)) }
+                        }
                     }
                 }
             }
@@ -151,6 +185,16 @@ fun NotebookScreen(evening: Evening, acts: Acts) {
             if (s.over) { WarmButton(t("Финал", "The ending")) { acts.open(Overlay.Finale) } }
         }
         Spacer(Modifier.height(20.dp))
+    }
+}
+
+/** A page's heading line that folds the page; the arrow turns when it is open. */
+@Composable
+private fun PageTitle(text: String, open: Boolean, onClick: () -> Unit) {
+    val turn by animateFloatAsState(if (open) 90f else 0f, label = "page")
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.Top) {
+        Box(Modifier.weight(1f)) { RuledText(text, T.Name.copy(color = C.paperInk, fontSize = 17.sp)) }
+        RuledText("›", T.Name.copy(color = if (open) C.red else C.paperMuted, fontSize = 22.sp), Modifier.padding(start = 6.dp).rotate(turn))
     }
 }
 

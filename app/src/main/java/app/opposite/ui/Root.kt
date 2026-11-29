@@ -48,6 +48,17 @@ import app.opposite.sunset
 import app.opposite.ui.theme.C
 import app.opposite.ui.theme.Sh
 import app.opposite.ui.theme.T
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.ZoneId
@@ -163,17 +174,94 @@ fun Root(settings: Settings, fixedNow: Long? = null, startTab: Tab = Tab.HOUSE, 
     }
 }
 
+/**
+ * The tab bar as a snowy eave: a lumpy snow cap along the top, a garland of twinkling bulbs hanging
+ * under it, and the chosen tab glowing like a lit window.
+ */
 @Composable
 private fun BottomBar(tab: Tab, onTab: (Tab) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(C.bg2, androidx.compose.ui.graphics.Color(0xFF0A1226))))
-        .drawBehind { drawLine(C.gold.copy(alpha = .45f), androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), density) }
-        .navigationBarsPadding().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    val time = rememberSeconds()
+    Row(
+        Modifier.fillMaxWidth().drawWithCache {
+            val d = density
+            val w = size.width
+            val bg = Brush.verticalGradient(listOf(Color(0xFF24407A), Color(0xFF1A3062), Color(0xFF132550)))
+            val r = kotlin.random.Random(7)
+            // snow cap: lumps rising a little above the bar, a soft wavy underside with a few icicles
+            val snow = Path().apply {
+                moveTo(0f, 7 * d)
+                lineTo(0f, 1 * d)
+                var x = 0f
+                while (x < w) {
+                    val step = (28 + r.nextFloat() * 34) * d
+                    quadraticTo(x + step / 2, -(2 + r.nextFloat() * 5) * d, (x + step).coerceAtMost(w), (0.5f + r.nextFloat() * 1.5f) * d)
+                    x += step
+                }
+                lineTo(w, 7 * d)
+                x = w
+                while (x > 0) {
+                    val step = (18 + r.nextFloat() * 26) * d
+                    quadraticTo(x - step / 2, (8 + r.nextFloat() * 3) * d, (x - step).coerceAtLeast(0f), 6.5f * d)
+                    x -= step
+                }
+                close()
+            }
+            val icicles = List(9) { Triple(w * (.06f + .11f * it + r.nextFloat() * .04f), (2.2f + r.nextFloat() * 1.6f) * d, (5 + r.nextFloat() * 7) * d) }
+            // garland: three sags between nails under the snow
+            val sags = 3
+            val seg = w / sags
+            val wireTop = 7.5f * d
+            val sag = 9 * d
+            val wire = Path().apply {
+                moveTo(0f, wireTop)
+                for (i in 0 until sags) quadraticTo(i * seg + seg / 2, wireTop + 2 * sag, (i + 1) * seg, wireTop)
+            }
+            val cols = listOf(Color(0xFFFF5A4A), Color(0xFFFFD24A), Color(0xFF5AD67A), Color(0xFF5AA8FF), Color(0xFFFF8AD8))
+            val bulbs = (0 until sags * 6).map { n ->
+                val tt = (n % 6 + 1) / 7f
+                Triple(Offset((n / 6) * seg + seg * tt, wireTop + 2 * (1 - tt) * tt * 2 * sag), cols[n % cols.size], r.nextFloat() * 6.28f)
+            }
+            onDrawBehind {
+                drawRect(bg)
+                drawLine(C.gold.copy(alpha = .35f), Offset(0f, 7 * d), Offset(w, 7 * d), d)
+                drawPath(wire, Color(0xFF0A1A12), style = Stroke(1.3f * d))
+                val t = time.value
+                for ((o, col, ph) in bulbs) {
+                    val on = .55f + .45f * kotlin.math.sin(t * 1.7f + ph)
+                    val c = Offset(o.x, o.y + 4.5f * d)
+                    drawCircle(Brush.radialGradient(listOf(col.copy(alpha = .5f * on), Color.Transparent), c, 10 * d), 10 * d, c)
+                    drawRect(Color(0xFF2A2A2A), Offset(o.x - 1.4f * d, o.y), Size(2.8f * d, 2.2f * d))
+                    drawOval(col.copy(alpha = .55f + .45f * on), Offset(o.x - 2.3f * d, o.y + 1.8f * d), Size(4.6f * d, 6.2f * d))
+                    drawCircle(Color.White.copy(alpha = .65f * on), .9f * d, Offset(o.x - .8f * d, o.y + 3.6f * d))
+                }
+                drawPath(snow, Color(0xFFE9F1FF))
+                drawPath(snow, Brush.verticalGradient(listOf(Color.Transparent, Color(0x337FA6E0)), 0f, 9 * d))
+                for ((x, wd, ln) in icicles) {
+                    drawPath(Path().apply { moveTo(x - wd, 6 * d); lineTo(x + wd, 6 * d); lineTo(x, 6 * d + ln); close() }, Brush.verticalGradient(listOf(Color(0xEEE9F1FF), Color(0x44E9F1FF)), 6 * d, 6 * d + ln))
+                }
+            }
+        }.navigationBarsPadding().padding(top = 20.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
         for ((tb, glyph, label) in listOf(Triple(Tab.HOUSE, "⌂", t("Дом", "House")), Triple(Tab.NOTES, "✎", t("Блокнот", "Notebook")), Triple(Tab.TREE, "✦", t("Ёлка", "Tree")))) {
             val on = tb == tab
-            Column(Modifier.weight(1f).clickable { onTab(tb) }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(glyph, style = T.Body.copy(fontSize = 19.sp), color = if (on) C.warm else C.dim)
-                Text(label, style = T.Muted.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = if (on) C.warm else C.dim)
-                Spacer(Modifier.padding(top = 3.dp).height(3.dp).width(if (on) 22.dp else 0.dp).clip(Sh.Sm).background(C.red))
+            val glow by animateFloatAsState(if (on) 1f else 0f, tween(450), label = "tab")
+            val ink = lerp(C.dim, C.warm, glow)
+            Column(
+                Modifier.weight(1f).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTab(tb) }
+                    .drawBehind {
+                        if (glow > 0f) {
+                            val c = Offset(size.width / 2, size.height * .38f)
+                            drawCircle(Brush.radialGradient(listOf(C.warm.copy(alpha = .28f * glow), C.warm.copy(alpha = .08f * glow), Color.Transparent), c, size.height * .9f), size.height * .9f, c)
+                        }
+                    }
+                    .padding(top = 4.dp, bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(glyph, style = T.Body.copy(fontSize = 21.sp, shadow = Shadow(C.warm.copy(alpha = .9f * glow), blurRadius = 18f)), color = ink)
+                Text(label, style = T.Muted.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, shadow = Shadow(C.warm.copy(alpha = .6f * glow), blurRadius = 12f)), color = ink)
+                // a little lit star under the chosen tab
+                Text("✦", style = T.Muted.copy(fontSize = 9.sp, shadow = Shadow(C.warm, blurRadius = 10f)), color = C.warm.copy(alpha = glow), modifier = Modifier.padding(top = 1.dp))
             }
         }
     }

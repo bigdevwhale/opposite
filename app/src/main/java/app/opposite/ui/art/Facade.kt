@@ -9,10 +9,14 @@ import app.opposite.domain.House
 import app.opposite.domain.Resident
 import app.opposite.domain.WinState
 
-const val HOUSE_W = 360f
+/** The picture: facade_*.webp is a square 1536×1536 painting = HOUSE_W×HOUSE_H. */
+const val HOUSE_W = 540f
 const val HOUSE_H = 540f
 
-// Window glass in the painted facade (facade_*.webp is 1024×1536 = HOUSE_W×HOUSE_H), measured from the painting.
+/** The first painting (1024×1536, 360 wide) sits in the middle of the square one from here; windows are measured on it. */
+private const val HOUSE_X = 90f
+
+// Window glass in the painted facade, in the first painting's units (add HOUSE_X for the picture).
 private val COL_X = floatArrayOf(43.9f, 105.5f, 166.0f, 226.4f, 287.6f)
 private val COL_R = floatArrayOf(74.9f, 135.4f, 195.8f, 256.0f, 318.9f)
 private val ROW_Y = floatArrayOf(351.3f, 284.4f, 220.1f, 156.5f, 93.9f) // floors 1..5
@@ -53,9 +57,13 @@ fun Sk.facade(look: FacadeLook) {
             rect(0f, 0f, HOUSE_W, HOUSE_H, if (dusk) c(0xFF1D2B55) else c(0xFFB9C6D6))
             if (!dusk) image("facade_dusk", 0f, 0f, HOUSE_W, HOUSE_H, filter = tint(c(0xFFE8ECF4)))
         }
-        for (r in House.residents) windowStill(r, look, dusk)
+        group(HOUSE_X) { for (r in House.residents) windowStill(r, look, dusk) }
     }
     if (look.layer == 1) return
+    group(HOUSE_X) { facadeLive(look, dusk) }
+}
+
+private fun Sk.facadeLive(look: FacadeLook, dusk: Boolean) {
     for (r in House.residents) windowLive(r, look, dusk)
     if (look.allLit) {
         stroke("M0 300 Q180 400 360 300", c(0xFF2A2A2A), 1f)
@@ -170,4 +178,4 @@ private fun Sk.litInside(r: Resident, g: Rect) {
 
 
 /** Which window (its evening) is at facade point (x, y), with a little slack. */
-fun facadeHit(x: Float, y: Float): Int? = House.residents.firstOrNull { winRect(it.cell).inflate(4f).contains(Offset(x, y)) }?.day
+fun facadeHit(x: Float, y: Float): Int? = House.residents.firstOrNull { winRect(it.cell).inflate(4f).contains(Offset(x - HOUSE_X, y)) }?.day

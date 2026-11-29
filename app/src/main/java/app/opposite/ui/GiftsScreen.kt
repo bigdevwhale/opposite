@@ -65,7 +65,7 @@ fun GiftsScreen(evening: Evening, acts: Acts) {
                 }
                 if (s.giftsSealed) {
                     Field(s.giftsFrom, t("От кого (увидит получатель)", "From (the recipient will see it)"), Modifier.padding(horizontal = 16.dp)) { v -> acts.season { it.copy(giftsFrom = v.take(40)) } }
-                    if (!unlocked) Column(Modifier.padding(16.dp).fillMaxWidth().clip(Sh.Md).border(1.dp, C.line, Sh.Md).padding(14.dp)) {
+                    if (!unlocked) Postcard(Modifier.padding(16.dp)) {
                         Text(t("Список спрятан, чтобы никто не подсмотрел заранее. Подарков: ${s.gifts.size}.", "The list is hidden so nobody peeks ahead. Presents: ${s.gifts.size}."), style = T.Body)
                         Spacer(Modifier.height(10.dp))
                         if (!confirm) GhostButton(t("Я готовлю подарки — открыть", "I'm the one preparing — open")) { confirm = true }
@@ -87,14 +87,14 @@ fun GiftsScreen(evening: Evening, acts: Acts) {
 private fun GiftRow(d: Int, s: Season, evening: Evening, acts: Acts) {
     val g = s.gifts[d]
     val r = House.resident(d)
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth().clip(Sh.Md).background(C.bg2).border(1.dp, if (g != null) C.red.copy(alpha = .5f) else C.line, Sh.Md).padding(12.dp)) {
+    Postcard(Modifier.padding(horizontal = 16.dp, vertical = 5.dp), ribbon = g != null, contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("$d", style = T.Count, modifier = Modifier.width(34.dp))
             Column(Modifier.weight(1f)) {
                 Text(dateText(s.date(d)), style = T.Body)
                 Text("${t("окно", "window")}: ${r.name.s()}${if (s.lit.containsKey(d)) t(" · уже открыто", " · opened") else ""}", style = T.Muted)
             }
-            if (g != null) Text("✕", style = T.Body.copy(color = C.dim), modifier = Modifier.clip(Sh.Sm).clickable { acts.season { it.copy(gifts = it.gifts - d) } }.padding(8.dp))
+            if (g != null) Text("✕", style = T.Body.copy(color = C.paperMuted), modifier = Modifier.clip(Sh.Sm).clickable { acts.season { it.copy(gifts = it.gifts - d) } }.padding(8.dp))
         }
         Field(g?.text ?: "", t("Что за этим окном? Например: «шоколадка в коробочке №$d»", "What's behind it? E.g. “a chocolate in box $d”"), Modifier.padding(top = 8.dp)) { v ->
             acts.season { it.copy(gifts = if (v.isBlank()) it.gifts - d else it.gifts + (d to Gift(v.take(160), it.gifts[d]?.kind ?: "thing"))) }
@@ -110,16 +110,17 @@ private fun GiftRow(d: Int, s: Season, evening: Evening, acts: Acts) {
 
 @Composable
 private fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val paper = app.opposite.ui.theme.LocalOnPaper.current
     Box(
-        modifier.clip(Sh.Sm).background(if (on) C.warm else C.bg2).border(1.dp, if (on) C.warm else C.line, Sh.Sm).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
+        modifier.clip(Sh.Sm).background(if (on) C.warm else if (paper) androidx.compose.ui.graphics.Color(0xFFEFDDBD) else C.bg2).border(1.dp, if (on) C.warm else if (paper) androidx.compose.ui.graphics.Color(0xFFD9BE8E) else C.line, Sh.Sm).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = T.Muted.copy(color = if (on) C.onWarm else C.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else null), maxLines = 2, softWrap = false) }
+    ) { Text(text, style = T.Muted.copy(color = if (on) C.onWarm else if (paper) C.paperInk else C.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else null), maxLines = 2, softWrap = false) }
 }
 
 @Composable
 private fun Field(value: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     var text by remember(value.isEmpty()) { mutableStateOf(value) }
-    Box(modifier.fillMaxWidth().clip(Sh.Sm).background(C.paper).padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Box(modifier.fillMaxWidth().clip(Sh.Sm).background(C.paper).border(1.dp, androidx.compose.ui.graphics.Color(0xFFDCC59A), Sh.Sm).padding(horizontal = 12.dp, vertical = 10.dp)) {
         if (text.isEmpty()) Text(hint, style = T.Hand.copy(color = C.paperMuted, fontSize = T.Hand.fontSize * .9f))
         BasicTextField(text, { text = it; onChange(it) }, textStyle = T.Hand, cursorBrush = SolidColor(C.paperInk), modifier = Modifier.fillMaxWidth())
     }

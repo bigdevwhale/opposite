@@ -53,7 +53,25 @@ fun RoomScreen(evening: Evening, d: Int, acts: Acts) {
     var said by remember(d) { mutableStateOf<Said?>(null) }
     val ru = LocalRu.current
     val clueFound = d in s.clues
-    Column(Modifier.fillMaxSize().festiveBg().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()) {
+    val tapThing = { hit: Int? ->
+        when (hit) {
+            null -> {}
+            -2 -> { acts.season { Rules.findMandarin(it, d) }; said = Said.Mandarin }
+            else -> {
+                val th = r.things[hit]
+                if (th.clue && s.clue(d) != null) {
+                    val first = d !in s.clues
+                    acts.season { Rules.findClue(it, d) }
+                    said = Said.Clue(s.clue(d)!!.text(ru), first)
+                    if (first) acts.toast(if (ru) "✎ Улика записана в блокнот" else "✎ Clue written in the notebook")
+                } else said = Said.Note(th.note?.invoke(ru) ?: "…")
+            }
+        }
+    }
+    // the room fits the screen; only the words under it scroll, and only if they are long
+    val below = androidx.compose.foundation.rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(said) { below.animateScrollTo(0) }
+    PictureScreen(Modifier.festiveBg().statusBarsPadding().navigationBarsPadding(), belowScroll = below, top = {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("←", style = T.Title, modifier = Modifier.clip(Sh.Sm).clickable { acts.open(null) }.padding(horizontal = 10.dp, vertical = 4.dp))
             Column {
@@ -61,23 +79,23 @@ fun RoomScreen(evening: Evening, d: Int, acts: Acts) {
                 Text("${t("окно", "window")} $d · ${r.flat.s()}", style = T.Muted)
             }
         }
-        fun tapThing(hit: Int?) {
-            when (hit) {
-                null -> {}
-                -2 -> { acts.season { Rules.findMandarin(it, d) }; said = Said.Mandarin }
-                else -> {
-                    val th = r.things[hit]
-                    if (th.clue && s.clue(d) != null) {
-                        val first = d !in s.clues
-                        acts.season { Rules.findClue(it, d) }
-                        said = Said.Clue(s.clue(d)!!.text(ru), first)
-                        if (first) acts.toast(if (ru) "✎ Улика записана в блокнот" else "✎ Clue written in the notebook")
-                    } else said = Said.Note(th.note?.invoke(ru) ?: "…")
-                }
+    }, picture = {
+        LayeredPicture(ROOM_W, ROOM_H, Modifier.clip(Sh.Md), fill = false, onTap = { x, y -> tapThing(roomHit(r, x, y, d in s.rare)) }, still = { room(r, clueFound, d in s.rare, 0f, layer = 1) }, live = { t -> room(r, clueFound, d in s.rare, t, layer = 2) })
+    }) {
+        val bubble = said
+        val isClue = bubble is Said.Clue || bubble is Said.Mandarin
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp).fillMaxWidth().heightIn(min = 54.dp).clip(Sh.Md)
+                .background(if (isClue) C.clue else C.paper).then(if (isClue) Modifier.border(2.dp, C.warm, Sh.Md) else Modifier).padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            when (bubble) {
+                is Said.Clue -> { Text(if (bubble.first) t("улика в блокнот", "clue for the notebook").uppercase() else t("улика", "clue").uppercase(), style = T.Eyebrow.copy(color = C.red)); Text(bubble.text, style = T.Hand) }
+                Said.Mandarin -> { Text(t("находка", "a find").uppercase(), style = T.Eyebrow.copy(color = C.red)); Text(t("Мандарин! Игрушка №$d на ёлке стала «бабушкиной», с золотой посыпкой.", "A tangerine! Ornament no. $d on the tree became a “granny's” one, with gold dust."), style = T.Hand) }
+                is Said.Note -> Text(bubble.text, style = T.Hand)
+                null -> Text(if (s.clue(d) != null && !clueFound) t("Тапайте по вещам в комнате. Где-то блестит что-то важное.", "Tap things in the room. Something important is glinting.") else t("Тапайте по вещам в комнате.", "Tap things in the room."), style = T.Hand)
             }
         }
-        LayeredPicture(ROOM_W, ROOM_H, onTap = { x, y -> tapThing(roomHit(r, x, y, d in s.rare)) }, still = { room(r, clueFound, d in s.rare, 0f, layer = 1) }, live = { t -> room(r, clueFound, d in s.rare, t, layer = 2) })
-        Text(r.story.s(), style = T.Body, modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp))
+        Text(r.story.s(), style = T.Body, modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp))
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(
             Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
@@ -88,19 +106,6 @@ fun RoomScreen(evening: Evening, d: Int, acts: Acts) {
                 val name = thingName(th.type, ru)
                 Text(name, style = T.Muted.copy(color = C.ink), modifier = Modifier.clip(Sh.Sm).background(C.bg2).border(1.dp, C.line, Sh.Sm)
                     .clickable { tapThing(i) }.padding(horizontal = 12.dp, vertical = 7.dp))
-            }
-        }
-        val bubble = said
-        val isClue = bubble is Said.Clue || bubble is Said.Mandarin
-        Column(
-            Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().heightIn(min = 54.dp).clip(Sh.Md)
-                .background(if (isClue) C.clue else C.paper).then(if (isClue) Modifier.border(2.dp, C.warm, Sh.Md) else Modifier).padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
-            when (bubble) {
-                is Said.Clue -> { Text(if (bubble.first) t("улика в блокнот", "clue for the notebook").uppercase() else t("улика", "clue").uppercase(), style = T.Eyebrow.copy(color = C.red)); Text(bubble.text, style = T.Hand) }
-                Said.Mandarin -> { Text(t("находка", "a find").uppercase(), style = T.Eyebrow.copy(color = C.red)); Text(t("Мандарин! Игрушка №$d на ёлке стала «бабушкиной», с золотой посыпкой.", "A tangerine! Ornament no. $d on the tree became a “granny's” one, with gold dust."), style = T.Hand) }
-                is Said.Note -> Text(bubble.text, style = T.Hand)
-                null -> Text(if (s.clue(d) != null && !clueFound) t("Тапайте по вещам в комнате. Где-то блестит что-то важное.", "Tap things in the room. Something important is glinting.") else t("Тапайте по вещам в комнате.", "Tap things in the room."), style = T.Hand)
             }
         }
         if (r.mandarin != null && d !in s.rare) Text(t("Говорят, в некоторых комнатах закатился мандарин…", "They say a tangerine has rolled into some of the rooms…"), style = T.Muted, modifier = Modifier.padding(horizontal = 18.dp))
