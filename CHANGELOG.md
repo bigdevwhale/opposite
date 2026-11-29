@@ -6,6 +6,15 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.2.1]
+
+- A new painted app icon: the old house at dusk under snow, with a garland along the roof and one warm window lit in the middle.
+- The release now also ships an Android App Bundle for Google Play.
+
+<!-- tg
+«Дом напротив» 1.2.1: новая акварельная иконка — дом в снегу, гирлянда под крышей и одно тёплое окно.
+-->
+
 ## [1.2.0]
 
 - A brighter, more festive look: a lighter winter-evening blue with snowflakes and gold sparks, and cards as cream postcards with a gold edge; tonight's card and windows with a present get a red ribbon.

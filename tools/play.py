@@ -11,15 +11,11 @@ the post are the painted house at dusk. Needs `pip install pillow`.
 """
 import math
 import random
-import re
-import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools"))
-import icon as launcher  # noqa: E402  the launcher icon's shapes
 
 OUT = ROOT / "docs/google-play/graphics"
 SHOTS = ROOT / "docs/screenshots"
@@ -78,118 +74,13 @@ def fit(text, size, width, maker=font):
     return maker(size)
 
 
-# ---- the launcher icon, drawn from the same shapes as the vector drawables -------------------------------------
-
-def _colour(c):
-    """#RRGGBB or #AARRGGBB to RGBA."""
-    c = c.lstrip("#")
-    if len(c) == 6:
-        return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
-    a, r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4, 6))
-    return (r, g, b, a)
-
-
-def _subpaths(d):
-    """Flattens the little path language tools/icon.py writes (M m h v H V L Q q T a z) into polygons."""
-    toks = re.findall(r"[MmHhVvLlQqTtAaZz]|-?\d*\.?\d+(?:e-?\d+)?", d)
-    out, pts = [], []
-    x = y = sx = sy = 0.0
-    cx = cy = None  # last quadratic control point, for T
-    i, cmd = 0, None
-
-    def num():
-        nonlocal i
-        v = float(toks[i])
-        i += 1
-        return v
-
-    def quad(x0, y0, qx, qy, x1, y1):
-        for k in range(1, 13):
-            t = k / 12
-            pts.append(((1 - t) ** 2 * x0 + 2 * (1 - t) * t * qx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * qy + t * t * y1))
-
-    while i < len(toks):
-        if re.match(r"[A-Za-z]", toks[i]):
-            cmd = toks[i]
-            i += 1
-            if cmd in "Zz":
-                if pts:
-                    out.append(pts)
-                pts, x, y = [], sx, sy
-                continue
-        if cmd in "Mm":
-            nx, ny = num(), num()
-            x, y = (x + nx, y + ny) if cmd == "m" else (nx, ny)
-            if pts:
-                out.append(pts)
-            pts, sx, sy = [(x, y)], x, y
-            cmd = "l" if cmd == "m" else "L"
-        elif cmd in "Ll":
-            nx, ny = num(), num()
-            x, y = (x + nx, y + ny) if cmd == "l" else (nx, ny)
-            pts.append((x, y))
-        elif cmd in "Hh":
-            v = num()
-            x = x + v if cmd == "h" else v
-            pts.append((x, y))
-        elif cmd in "Vv":
-            v = num()
-            y = y + v if cmd == "v" else v
-            pts.append((x, y))
-        elif cmd in "Qq":
-            qx, qy, nx, ny = num(), num(), num(), num()
-            if cmd == "q":
-                qx, qy, nx, ny = x + qx, y + qy, x + nx, y + ny
-            quad(x, y, qx, qy, nx, ny)
-            cx, cy, x, y = qx, qy, nx, ny
-        elif cmd in "Tt":
-            nx, ny = num(), num()
-            if cmd == "t":
-                nx, ny = x + nx, y + ny
-            qx, qy = (2 * x - cx, 2 * y - cy) if cx is not None else (x, y)
-            quad(x, y, qx, qy, nx, ny)
-            cx, cy, x, y = qx, qy, nx, ny
-        elif cmd in "Aa":
-            # only the circles the icon uses: two half arcs of radius r
-            r, _, _, _, _, nx, ny = (num() for _ in range(7))
-            if cmd == "a":
-                nx, ny = x + nx, y + ny
-            mx, my = (x + nx) / 2, (y + ny) / 2
-            a0 = math.atan2(y - my, x - mx)
-            for k in range(1, 25):
-                a = a0 + math.pi * k / 24
-                pts.append((mx + r * math.cos(a), my + r * math.sin(a)))
-            x, y = nx, ny
-    if pts:
-        out.append(pts)
-    return out
-
-
-def _vector(shapes, size, view=108):
-    big = size * 4
-    k = big / view
-    g = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    for d, c in shapes:
-        layer = Image.new("RGBA", g.size, (0, 0, 0, 0))
-        dr = ImageDraw.Draw(layer)
-        for poly in _subpaths(d):
-            if len(poly) > 2:
-                dr.polygon([(px * k, py * k) for px, py in poly], fill=_colour(c))
-        g.alpha_composite(layer)
-    return g.resize((size, size), Image.LANCZOS)
-
+# ---- the launcher icon -----------------------------------------------------------------------------------------
 
 def icon_square(size):
-    """The adaptive icon flattened: the visible middle two thirds of the 108 dp layers."""
-    stars = [(20, 22), (86, 18), (76, 30), (24, 44), (90, 52), (16, 70)]
-    bg = [(launcher.rect(0, 0, 108, 108), launcher.SKY)]
-    bg += [(f"M{x},{y}m-.8,0a.8,.8 0 1,0 1.6,0a.8,.8 0 1,0 -1.6,0", "#CCFFFFFF") for x, y in stars]
-    bg.append(("M0,86 Q30,80 54,87 T108,84 V108 H0z", "#C9D4EA"))
-    full = size * 108 // 72
-    g = _vector(bg, full)
-    g.alpha_composite(_vector(launcher.FG, full))
-    o = (full - size) // 2
-    return g.crop((o, o, o + size, o + size))
+    """The painted icon as a launcher shows it: the visible middle two thirds of the 108 dp layer."""
+    art = Image.open(ROOT / "tools/icon_art.webp").convert("RGBA")
+    o = art.width // 6
+    return art.crop((o, o, art.width - o, art.width - o)).resize((size, size), Image.LANCZOS)
 
 
 def icon():

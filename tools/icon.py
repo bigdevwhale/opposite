@@ -1,14 +1,21 @@
-"""Draws the launcher icon — a dark house at dusk with one warm window — as vector drawables.
+"""Writes the launcher icon from the painting tools/icon_art.webp — the house at dusk with one warm window.
 
 python tools/icon.py
 
-Shapes live in the 108×108 adaptive-icon space (safe zone 66 in the middle).
+The painting is the full 108 dp adaptive-icon layer (the house sits inside the 66 dp safe circle), cut into
+mipmap-*/ic_launcher_foreground.webp; the background layer is the plain dusk blue under it. The monochrome
+(themed) icon and the notification icon stay vector shapes in the 108×108 space. Needs `pip install pillow`.
 """
 from pathlib import Path
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parent.parent
 DRAW = ROOT / "app/src/main/res/drawable"
-MIP = ROOT / "app/src/main/res/mipmap-anydpi-v26"
+RES = ROOT / "app/src/main/res"
+MIP = RES / "mipmap-anydpi-v26"
+ART = ROOT / "tools/icon_art.webp"
+DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
 SKY = "#0F1A33"
 HOUSE = "#3B4A6E"
@@ -56,21 +63,29 @@ def vector(shapes, w=108):
 def main():
     DRAW.mkdir(parents=True, exist_ok=True)
     MIP.mkdir(parents=True, exist_ok=True)
-    stars = [(20, 22), (86, 18), (76, 30), (24, 44), (90, 52), (16, 70)]
-    bg = [(rect(0, 0, 108, 108), SKY)] + [(f"M{x},{y}m-.8,0a.8,.8 0 1,0 1.6,0a.8,.8 0 1,0 -1.6,0", "#CCFFFFFF") for x, y in stars]
-    bg.append(("M0,86 Q30,80 54,87 T108,84 V108 H0z", "#C9D4EA"))
-    (DRAW / "ic_launcher_background.xml").write_text(vector(bg), encoding="utf-8")
-    (DRAW / "ic_launcher_foreground.xml").write_text(vector(FG), encoding="utf-8")
+    art = Image.open(ART).convert("RGB")
+    for name, k in DENSITIES.items():
+        d = RES / f"mipmap-{name}"
+        d.mkdir(exist_ok=True)
+        side = round(108 * k)
+        art.resize((side, side), Image.LANCZOS).save(d / "ic_launcher_foreground.webp", quality=90, method=6)
+    for old in ("ic_launcher_background.xml", "ic_launcher_foreground.xml"):
+        (DRAW / old).unlink(missing_ok=True)
     mono = [(rect(30, 32, 48, 50), "#FFFFFFFF")]
     (DRAW / "ic_launcher_monochrome.xml").write_text(vector(mono + [(rect(49, 54, 10, 12), "#FF000000")]), encoding="utf-8")
     notify = [(rect(4, 3, 16, 18) + "M6,5v6.2h5.2V5z M12.8,5v6.2H18V5z M6,12.8V19h5.2v-6.2z M12.8,12.8V19H18v-6.2z", "#FFFFFFFF")]
     (DRAW / "ic_notify.xml").write_text(vector([("M4,3h16v18h-16z M11.2,3v18h1.6V3z M4,11.2h16v1.6H4z", "#FFFFFFFF")], 24).replace('android:fillColor="#FFFFFFFF"', 'android:fillColor="#FFFFFFFF" android:fillType="evenOdd"'), encoding="utf-8")
     (MIP / "ic_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>
+''', encoding="utf-8")
+    (RES / "values/ic_launcher_background.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#1F3470</color>
+</resources>
 ''', encoding="utf-8")
     print("icon written")
 
