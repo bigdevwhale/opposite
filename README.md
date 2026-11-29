@@ -18,7 +18,7 @@
 
 <img src="docs/screenshots/en/1-house.jpg" width="200" /> <img src="docs/screenshots/en/3-room.jpg" width="200" /> <img src="docs/screenshots/en/4-notebook.jpg" width="200" /> <img src="docs/screenshots/en/6-tree.jpg" width="200" />
 
-**[Download APK](https://github.com/bigdevwhale/opposite/releases/latest/download/TheHouseOpposite.apk)** · Android 9+ · first version
+**[Google Play](https://play.google.com/store/apps/details?id=app.opposite)** · **[Download APK](https://github.com/bigdevwhale/opposite/releases/latest/download/TheHouseOpposite.apk)** · Android 9+ · first version
 
 </div>
 
