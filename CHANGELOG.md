@@ -6,6 +6,16 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.2.2]
+
+- Sonya in window 4 sits on her chair in front of the desk, reading, instead of rising out of the desk with the chair empty (#3).
+- «Лаптевы уже знают», «Лена и Петя уже знают»: the verb under a lit window agrees with families and couples (#4).
+
+<!-- tg
+«Дом напротив» 1.2.2: Соня в окне 4 теперь сидит на стуле, а не торчит из-за стола.
+Исправлено «Лаптевы уже знает»: теперь семьи и пары «уже знают».
+-->
+
 ## [1.2.1]
 
 - A new painted app icon: the old house at dusk under snow, with a garland along the roof and one warm window lit in the middle.

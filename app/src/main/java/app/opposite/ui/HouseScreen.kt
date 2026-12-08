@@ -131,7 +131,7 @@ private fun TodayCard(evening: Evening, acts: Acts) {
             }
             s.lit.containsKey(d) -> {
                 Eyebrow(t("Сегодня", "Tonight"))
-                Text(t("Окно $d горит. ${House.resident(d).name.ru} уже знает, что вы заходили.", "Window $d is lit. ${House.resident(d).name.en} knows you dropped by."), style = T.Body, modifier = Modifier.padding(top = 6.dp))
+                Text(t("Окно $d горит. ${House.resident(d).knowsRu}, что вы заходили.", "Window $d is lit. ${House.resident(d).knowsEn} you dropped by."), style = T.Body, modifier = Modifier.padding(top = 6.dp))
                 Text(if (d >= Season.DAYS) t("Это было последнее окно.", "That was the last window.") else if (s.step == 1) t("Следующее окно завтра, после заката.", "The next one tomorrow, after sunset.") else if (s.date(d + 1) == evening.today.plusDays(1)) t("Следующее окно завтра, после заката.", "The next one tomorrow, after sunset.") else t("Следующее окно послезавтра, после заката.", "The next one the day after tomorrow, after sunset."), style = T.Hand.copy(color = HandRed, fontSize = 20.sp_), modifier = Modifier.padding(top = 6.dp))
             }
             !evening.dusk -> {

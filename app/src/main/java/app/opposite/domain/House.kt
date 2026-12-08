@@ -56,7 +56,18 @@ data class Resident(
     val things: List<Thing>,
     val people: List<Look>,
     val mandarin: Pair<Float, Float>? = null,
-)
+) {
+    /** A family or two people: «Лаптевы», «Лена и Петя» take a plural verb (#4). */
+    val many: Boolean get() = " и " in name.ru || name.ru.endsWith("ы")
+
+    /** «Соня уже знает», «Лаптевы уже знают», «В квартире 5 уже знают». */
+    val knowsRu: String get() = when {
+        name.ru.startsWith("Квартира") -> "В квартире ${name.ru.substringAfter(' ')} уже знают"
+        many -> "${name.ru} уже знают"
+        else -> "${name.ru} уже знает"
+    }
+    val knowsEn: String get() = name.en + if (" and " in name.en || name.en.startsWith("The ")) " know" else " knows"
+}
 
 object House {
     private fun t(ru: String, en: String) = Tx(ru, en)
@@ -101,7 +112,7 @@ object House {
                 Thing("shelf", 270f, note = t("Учебники и один томик Цветаевой, «для души».", "Textbooks, and one volume of Tsvetaeva “for the soul”.")),
                 Thing("parcel", 94f, 186f, clue = true),
             ),
-            listOf(Look(150f, sit = true, behind = true, hair = "long", hairColor = 0xFF2A1A14, top = 0xFFD27A7A, pattern = "hoodie", arms = "book", glasses = true))),
+            listOf(Look(150f, sit = true, hair = "long", hairColor = 0xFF2A1A14, top = 0xFFD27A7A, pattern = "hoodie", arms = "book", glasses = true))),
         Resident(5, 31, t("Лаптевы", "The Laptevs"), t("кв. 11", "flat 11"), 0xFFD6B97A, 0xFF3B6D8F,
             t("Испеките или купите что-нибудь к чаю и съешьте не торопясь, без телефона.", "Bake or buy something for tea and eat it slowly, without your phone."),
             t("Близнецы Лаптевы вырезают снежинки. На полу их уже на целый сугроб.", "The Laptev twins are cutting paper snowflakes. There's a whole snowdrift of them on the floor."),
